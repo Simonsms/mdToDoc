@@ -1,6 +1,10 @@
 from pathlib import Path
 
-from src.md_to_doc.pandoc_converter import build_pandoc_command
+from src.md_to_doc.pandoc_converter import (
+    build_pandoc_command,
+    build_pandoc_env,
+    load_mapping_config,
+)
 
 
 def test_build_pandoc_command_contains_reference_doc_and_filter(tmp_path: Path):
@@ -15,3 +19,61 @@ def test_build_pandoc_command_contains_reference_doc_and_filter(tmp_path: Path):
     assert command[0].endswith("pandoc.exe")
     assert "--reference-doc" in command
     assert "--lua-filter" in command
+
+
+def test_build_pandoc_command_adds_toc_when_enabled(tmp_path: Path):
+    command = build_pandoc_command(
+        pandoc_path=tmp_path / "pandoc.exe",
+        source_path=tmp_path / "demo.md",
+        output_path=tmp_path / "demo.docx",
+        template_path=tmp_path / "template.docx",
+        filter_path=tmp_path / "filter.lua",
+        document_options={"generate_toc": True},
+    )
+
+    assert "--toc" in command
+
+
+def test_load_mapping_config_reads_yaml_file(tmp_path: Path):
+    config_path = tmp_path / "mapping.yaml"
+    config_path.write_text(
+        "document:\n  generate_toc: true\nblocks:\n  code_block:\n    style: SourceCode\n",
+        encoding="utf-8",
+    )
+
+    config = load_mapping_config(config_path)
+
+    assert config["document"]["generate_toc"] is True
+    assert config["blocks"]["code_block"]["style"] == "SourceCode"
+
+
+def test_build_pandoc_env_maps_styles_to_environment_variables():
+    config = {
+        "document": {
+            "generate_toc": True,
+            "use_first_h1_as_title": True,
+        },
+        "blocks": {
+            "heading": {
+                1: {"style": "heading 1"},
+                2: {"style": "heading 2"},
+            },
+            "paragraph": {
+                "first_after_heading": {"style": "First Paragraph"},
+                "normal": {"style": "Body Text"},
+            },
+            "code_block": {"style": "Source Code"},
+            "image": {"paragraph_style": "Figure"},
+        },
+        "inline": {
+            "code": {"style": "Inline Code"},
+        },
+    }
+
+    env = build_pandoc_env(config, base_env={})
+
+    assert env["MD2DOC_HEADING_1_STYLE"] == "heading 1"
+    assert env["MD2DOC_HEADING_2_STYLE"] == "heading 2"
+    assert env["MD2DOC_PARAGRAPH_NORMAL_STYLE"] == "Body Text"
+    assert env["MD2DOC_CODE_BLOCK_STYLE"] == "Source Code"
+    assert env["MD2DOC_INLINE_CODE_STYLE"] == "Inline Code"

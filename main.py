@@ -8,6 +8,7 @@ from src.md_to_doc.environment import (
     run_checks,
 )
 from src.md_to_doc.pandoc_converter import build_pandoc_command, run_pandoc
+from src.md_to_doc.pandoc_converter import build_pandoc_env, load_mapping_config
 from src.md_to_doc.preprocessor import replace_mermaid_blocks
 from src.md_to_doc.reporter import ReportItem, format_report_item
 from src.md_to_doc.scanner import scan_inputs
@@ -38,6 +39,7 @@ def _handle_convert(args) -> int:
     input_path = Path(args.input)
     template_path = Path(args.template)
     output_target = Path(args.output)
+    config_path = Path(args.config)
     filter_path = Path("filters/md_to_docx.lua")
 
     if not template_path.exists():
@@ -79,6 +81,8 @@ def _handle_convert(args) -> int:
             )
         )
         return 1
+    mapping_config = load_mapping_config(config_path)
+    pandoc_env = build_pandoc_env(mapping_config)
 
     tasks = scan_inputs(input_path, recursive=args.recursive)
     output_target.mkdir(parents=True, exist_ok=True)
@@ -100,8 +104,9 @@ def _handle_convert(args) -> int:
             output_path=output_path,
             template_path=template_path,
             filter_path=filter_path,
+            document_options=mapping_config.get("document", {}),
         )
-        run_pandoc(command)
+        run_pandoc(command, extra_env=pandoc_env)
 
         if not args.disable_word_postprocess:
             post_process_docx(output_path, PostProcessOptions())

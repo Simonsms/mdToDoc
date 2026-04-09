@@ -6,17 +6,17 @@ document:
 
 blocks:
   heading:
-    1: { style: "10" }
-    2: { style: "20" }
-    3: { style: "3" }
-    4: { style: "4" }
+    1: { style: "heading 1" }
+    2: { style: "heading 2" }
+    3: { style: "heading 3" }
+    4: { style: "heading 4" }
 
   paragraph:
-    first_after_heading: { style: "FirstParagraph" }
-    normal: { style: "a0" }
+    first_after_heading: { style: "First Paragraph" }
+    normal: { style: "Body Text" }
 
   code_block:
-    style: "SourceCode"
+    style: "Source Code"
 
   mermaid:
     enabled: true
@@ -34,8 +34,8 @@ blocks:
     caption_style: "ImageCaption"
 
 inline:
-  code: { style: "InlineCode" }
-  hyperlink: { style: "ae" }
+  code: { style: "Inline Code" }
+  hyperlink: { style: "Hyperlink" }
 
 post_process:
   update_fields: true

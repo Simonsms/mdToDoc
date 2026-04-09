@@ -71,6 +71,8 @@ python main.py convert `
 - `config/document.yaml`
 - `config/content_rules.yaml`
 
+样式映射默认使用模板中的样式名，不使用样式 ID。
+
 规则约束：
 
 - 工具自身不主动生成装饰性特殊符号
