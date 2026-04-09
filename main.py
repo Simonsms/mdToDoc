@@ -48,6 +48,15 @@ def _build_output_path(source_path: Path, output_target: Path) -> Path:
     return output_target / f"{source_path.stem}.docx"
 
 
+def _ensure_output_directory(output_target: Path) -> None:
+    target_directory = (
+        output_target.parent
+        if output_target.suffix.lower() == ".docx"
+        else output_target
+    )
+    target_directory.mkdir(parents=True, exist_ok=True)
+
+
 def _handle_convert(args) -> int:
     input_path = Path(args.input)
     template_path = Path(args.template)
@@ -101,7 +110,7 @@ def _handle_convert(args) -> int:
     )
 
     tasks = scan_inputs(input_path, recursive=args.recursive)
-    output_target.mkdir(parents=True, exist_ok=True)
+    _ensure_output_directory(output_target)
 
     for task in tasks:
         task.temp_dir.mkdir(parents=True, exist_ok=True)
