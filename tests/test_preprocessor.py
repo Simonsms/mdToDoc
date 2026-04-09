@@ -1,9 +1,11 @@
 from pathlib import Path
+import hashlib
 
 from src.md_to_doc.preprocessor import (
     apply_heading_numbering,
     build_mermaid_command,
     clean_special_symbols,
+    render_mermaid_diagram,
     replace_mermaid_blocks,
     strip_horizontal_rules,
     strip_manual_toc,
@@ -78,6 +80,26 @@ def test_strip_horizontal_rules_removes_markdown_thematic_breaks():
     assert "## 一" in cleaned
 
 
+def test_strip_horizontal_rules_preserves_yaml_front_matter():
+    markdown = """---
+title: 示例文档
+author: 测试
+---
+
+# 标题
+
+---
+
+正文
+"""
+
+    cleaned = strip_horizontal_rules(markdown)
+    lines = cleaned.splitlines()
+
+    assert lines[:4] == ["---", "title: 示例文档", "author: 测试", "---"]
+    assert "---" not in lines[4:]
+
+
 def test_clean_special_symbols_removes_checkmarks_but_keeps_code_fences():
     markdown = """影响的业务场景: - ✓ 台账列表查询 - ✔ 业务数据查询
 
@@ -126,3 +148,27 @@ def test_apply_heading_numbering_continues_after_existing_h3_number():
 
     assert "### 2.2 已有编号标题" in numbered
     assert "#### 2.2.1 问题描述" in numbered
+
+
+def test_render_mermaid_diagram_uses_stable_md5_name(
+    tmp_path: Path,
+    monkeypatch,
+):
+    diagram_text = "flowchart LR\n  A --> B"
+    expected_name = (
+        f"mermaid-{hashlib.md5(diagram_text.encode('utf-8')).hexdigest()[:12]}.png"
+    )
+
+    monkeypatch.setattr(
+        "src.md_to_doc.preprocessor.resolve_tool_path",
+        lambda _tool_name, _candidates: tmp_path / "mmdc.cmd",
+    )
+
+    def fake_run(*args, **kwargs):
+        return None
+
+    monkeypatch.setattr("src.md_to_doc.preprocessor.subprocess.run", fake_run)
+
+    output_path = render_mermaid_diagram(diagram_text, tmp_path)
+
+    assert output_path.name == expected_name

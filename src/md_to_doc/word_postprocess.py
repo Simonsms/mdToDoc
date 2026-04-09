@@ -87,5 +87,11 @@ def post_process_docx(docx_path: Path, options: PostProcessOptions) -> None:
         document.Save()
     finally:
         if document is not None:
-            document.Close(SaveChanges=False)
-        word.Quit()
+            try:
+                document.Close(SaveChanges=False)
+            except Exception:
+                pass
+        try:
+            word.Quit()
+        except Exception:
+            pass

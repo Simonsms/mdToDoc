@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from main import _build_output_path, _ensure_output_directory
+from main import _build_output_path, _ensure_output_directory, _validate_output_target
+from src.md_to_doc.models import ConversionTask
 
 
 def test_build_output_path_returns_file_path_when_output_is_docx(tmp_path: Path):
@@ -29,3 +30,28 @@ def test_ensure_output_directory_creates_folder_for_directory_output(tmp_path: P
 
     assert output_target.exists()
     assert output_target.is_dir()
+
+
+def test_validate_output_target_rejects_multiple_inputs_for_single_docx(
+    tmp_path: Path,
+):
+    output_target = tmp_path / "result.docx"
+    tasks = [
+        ConversionTask(
+            source_path=tmp_path / "a.md",
+            output_path=tmp_path / "a.docx",
+            temp_dir=tmp_path / ".tmp",
+        ),
+        ConversionTask(
+            source_path=tmp_path / "b.md",
+            output_path=tmp_path / "b.docx",
+            temp_dir=tmp_path / ".tmp",
+        ),
+    ]
+
+    try:
+        _validate_output_target(tasks, output_target)
+    except ValueError as error:
+        assert "single .docx output path" in str(error)
+    else:
+        assert False, "expected ValueError for multiple inputs to one docx output"

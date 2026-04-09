@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -26,9 +27,32 @@ CHINESE_UNITS = {"十": 10, "百": 100, "千": 1000}
 def strip_horizontal_rules(markdown_text: str) -> str:
     lines = markdown_text.splitlines()
     kept: list[str] = []
+    in_fence = False
+    front_matter_end = -1
 
-    for line in lines:
+    if lines and lines[0].strip() == "---":
+        for index in range(1, len(lines)):
+            if lines[index].strip() in {"---", "..."}:
+                metadata_lines = [line for line in lines[1:index] if line.strip()]
+                if metadata_lines and any(":" in line for line in metadata_lines):
+                    front_matter_end = index
+                break
+
+    for index, line in enumerate(lines):
         stripped = line.strip()
+        if index <= front_matter_end:
+            kept.append(line)
+            continue
+
+        if stripped.startswith("```") or stripped.startswith("~~~"):
+            in_fence = not in_fence
+            kept.append(line)
+            continue
+
+        if in_fence:
+            kept.append(line)
+            continue
+
         if stripped in {"---", "***", "___"}:
             continue
         kept.append(line)
@@ -229,7 +253,8 @@ def render_mermaid_diagram(diagram_text: str, asset_dir: Path) -> Path:
         raise FileNotFoundError("mmdc not found in PATH or node_modules/.bin")
 
     asset_dir.mkdir(parents=True, exist_ok=True)
-    stable_name = f"mermaid-{abs(hash(diagram_text))}"
+    diagram_hash = hashlib.md5(diagram_text.encode("utf-8")).hexdigest()[:12]
+    stable_name = f"mermaid-{diagram_hash}"
     source_path = asset_dir / f"{stable_name}.mmd"
     output_path = asset_dir / f"{stable_name}.png"
     source_path.write_text(diagram_text, encoding="utf-8")

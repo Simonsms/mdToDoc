@@ -57,6 +57,11 @@ def _ensure_output_directory(output_target: Path) -> None:
     target_directory.mkdir(parents=True, exist_ok=True)
 
 
+def _validate_output_target(tasks, output_target: Path) -> None:
+    if output_target.suffix.lower() == ".docx" and len(tasks) > 1:
+        raise ValueError("cannot use a single .docx output path for multiple inputs")
+
+
 def _handle_convert(args) -> int:
     input_path = Path(args.input)
     template_path = Path(args.template)
@@ -110,6 +115,20 @@ def _handle_convert(args) -> int:
     )
 
     tasks = scan_inputs(input_path, recursive=args.recursive)
+    try:
+        _validate_output_target(tasks, output_target)
+    except ValueError as error:
+        print(
+            format_report_item(
+                ReportItem(
+                    file_name=input_path.name,
+                    stage="convert",
+                    status="fail",
+                    message=str(error),
+                )
+            )
+        )
+        return 1
     _ensure_output_directory(output_target)
 
     for task in tasks:
