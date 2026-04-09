@@ -3,6 +3,7 @@ from pathlib import Path
 
 from src.md_to_doc.environment import (
     CheckResult,
+    check_word_com,
     check_template,
     resolve_tool_path,
 )
@@ -103,3 +104,18 @@ def test_build_post_process_options_reads_layout_flags():
     assert options.keep_heading_with_next is True
     assert options.keep_table_rows_together is True
     assert options.page_break_before_heading_1 is True
+
+
+def test_check_word_com_returns_failure_on_timeout(monkeypatch):
+    import subprocess
+
+    def fake_run(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired(cmd="powershell", timeout=5)
+
+    monkeypatch.setattr("src.md_to_doc.environment.subprocess.run", fake_run)
+
+    result = check_word_com()
+
+    assert result.ok is False
+    assert result.required is True
+    assert "timed out" in result.detail

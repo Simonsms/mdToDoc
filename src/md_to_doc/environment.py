@@ -4,6 +4,9 @@ from shutil import which
 import subprocess
 
 
+WORD_COM_CHECK_TIMEOUT_SECONDS = 5
+
+
 @dataclass(slots=True)
 class CheckResult:
     name: str
@@ -111,6 +114,14 @@ def check_word_com() -> CheckResult:
             capture_output=True,
             text=True,
             encoding="utf-8",
+            timeout=WORD_COM_CHECK_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        return CheckResult(
+            name="word-com",
+            ok=False,
+            required=True,
+            detail=f"Word COM check timed out after {WORD_COM_CHECK_TIMEOUT_SECONDS} seconds",
         )
     except subprocess.CalledProcessError as exc:
         detail = exc.stderr.strip() or exc.stdout.strip() or "Word COM check failed"
