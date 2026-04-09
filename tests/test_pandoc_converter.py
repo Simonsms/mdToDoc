@@ -126,5 +126,29 @@ def test_build_pandoc_env_maps_table_and_caption_styles():
     assert env["MD2DOC_IMAGE_CAPTION_STYLE"] == "Image Caption"
 
 
+def test_build_pandoc_env_sets_empty_string_for_missing_styles():
+    env = build_pandoc_env({}, base_env={})
+
+    assert env["MD2DOC_PARAGRAPH_FIRST_STYLE"] == ""
+    assert env["MD2DOC_PARAGRAPH_NORMAL_STYLE"] == ""
+    assert env["MD2DOC_CODE_BLOCK_STYLE"] == ""
+    assert env["MD2DOC_INLINE_CODE_STYLE"] == ""
+    assert env["MD2DOC_USE_FIRST_H1_AS_TITLE"] == "false"
+
+
+def test_build_pandoc_env_preserves_base_environment():
+    env = build_pandoc_env({}, base_env={"EXISTING_FLAG": "1"})
+
+    assert env["EXISTING_FLAG"] == "1"
+
+
 def test_get_subprocess_encoding_uses_system_preferred_encoding():
     assert get_subprocess_encoding() == locale.getpreferredencoding(False)
+
+
+def test_lua_filter_uses_empty_style_fallbacks_instead_of_debug_values():
+    lua_filter = Path("filters/md_to_docx.lua").read_text(encoding="utf-8")
+
+    assert 'or "10"' not in lua_filter
+    assert 'or "20"' not in lua_filter
+    assert 'or "a0"' not in lua_filter

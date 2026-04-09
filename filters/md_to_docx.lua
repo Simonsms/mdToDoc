@@ -1,20 +1,20 @@
 local heading_styles = {
-  [1] = os.getenv("MD2DOC_HEADING_1_STYLE") or "10",
-  [2] = os.getenv("MD2DOC_HEADING_2_STYLE") or "20",
-  [3] = os.getenv("MD2DOC_HEADING_3_STYLE") or "3",
-  [4] = os.getenv("MD2DOC_HEADING_4_STYLE") or "4",
-  [5] = os.getenv("MD2DOC_HEADING_5_STYLE") or "5",
-  [6] = os.getenv("MD2DOC_HEADING_6_STYLE") or "6",
+  [1] = os.getenv("MD2DOC_HEADING_1_STYLE") or "",
+  [2] = os.getenv("MD2DOC_HEADING_2_STYLE") or "",
+  [3] = os.getenv("MD2DOC_HEADING_3_STYLE") or "",
+  [4] = os.getenv("MD2DOC_HEADING_4_STYLE") or "",
+  [5] = os.getenv("MD2DOC_HEADING_5_STYLE") or "",
+  [6] = os.getenv("MD2DOC_HEADING_6_STYLE") or "",
 }
 
-local paragraph_first_style = os.getenv("MD2DOC_PARAGRAPH_FIRST_STYLE") or "FirstParagraph"
-local paragraph_normal_style = os.getenv("MD2DOC_PARAGRAPH_NORMAL_STYLE") or "a0"
-local code_block_style = os.getenv("MD2DOC_CODE_BLOCK_STYLE") or "SourceCode"
-local inline_code_style = os.getenv("MD2DOC_INLINE_CODE_STYLE") or "InlineCode"
-local image_paragraph_style = os.getenv("MD2DOC_IMAGE_PARAGRAPH_STYLE") or "Figure"
-local image_caption_style = os.getenv("MD2DOC_IMAGE_CAPTION_STYLE") or "Image Caption"
-local table_style = os.getenv("MD2DOC_TABLE_STYLE") or "Table"
-local table_caption_style = os.getenv("MD2DOC_TABLE_CAPTION_STYLE") or "Table Caption"
+local paragraph_first_style = os.getenv("MD2DOC_PARAGRAPH_FIRST_STYLE") or ""
+local paragraph_normal_style = os.getenv("MD2DOC_PARAGRAPH_NORMAL_STYLE") or ""
+local code_block_style = os.getenv("MD2DOC_CODE_BLOCK_STYLE") or ""
+local inline_code_style = os.getenv("MD2DOC_INLINE_CODE_STYLE") or ""
+local image_paragraph_style = os.getenv("MD2DOC_IMAGE_PARAGRAPH_STYLE") or ""
+local image_caption_style = os.getenv("MD2DOC_IMAGE_CAPTION_STYLE") or ""
+local table_style = os.getenv("MD2DOC_TABLE_STYLE") or ""
+local table_caption_style = os.getenv("MD2DOC_TABLE_CAPTION_STYLE") or ""
 
 local function with_custom_style(attr, style_name)
   if style_name == nil or style_name == "" then

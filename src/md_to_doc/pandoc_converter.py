@@ -26,6 +26,33 @@ def _load_yaml_file(path: Path) -> dict[str, Any]:
         return yaml.safe_load(handle) or {}
 
 
+STYLE_ENV_MAPPINGS: tuple[tuple[str, tuple[str, ...], str], ...] = (
+    ("MD2DOC_PARAGRAPH_FIRST_STYLE", ("blocks", "paragraph", "first_after_heading", "style"), ""),
+    ("MD2DOC_PARAGRAPH_NORMAL_STYLE", ("blocks", "paragraph", "normal", "style"), ""),
+    ("MD2DOC_CODE_BLOCK_STYLE", ("blocks", "code_block", "style"), ""),
+    ("MD2DOC_IMAGE_PARAGRAPH_STYLE", ("blocks", "image", "paragraph_style"), ""),
+    ("MD2DOC_IMAGE_CAPTION_STYLE", ("blocks", "image", "caption_style"), ""),
+    ("MD2DOC_TABLE_STYLE", ("blocks", "table", "style"), ""),
+    ("MD2DOC_TABLE_CAPTION_STYLE", ("blocks", "table", "caption_style"), ""),
+    ("MD2DOC_INLINE_CODE_STYLE", ("inline", "code", "style"), ""),
+)
+
+
+def _get_nested_value(
+    data: dict[str, Any],
+    path: tuple[str, ...],
+    default: Any = "",
+) -> Any:
+    current: Any = data
+    for key in path:
+        if not isinstance(current, dict):
+            return default
+        current = current.get(key)
+        if current is None:
+            return default
+    return current
+
+
 def load_mapping_config(config_path: Path) -> dict[str, Any]:
     config_dir = config_path.parent
     merged: dict[str, Any] = {}
@@ -54,38 +81,15 @@ def build_pandoc_env(
 ) -> dict[str, str]:
     env = dict(base_env if base_env is not None else os.environ)
 
-    heading_config = mapping_config.get("blocks", {}).get("heading", {})
+    heading_config = _get_nested_value(mapping_config, ("blocks", "heading"), {})
     for level, style_config in heading_config.items():
         env[f"MD2DOC_HEADING_{level}_STYLE"] = str(style_config.get("style", ""))
 
-    paragraph_config = mapping_config.get("blocks", {}).get("paragraph", {})
-    env["MD2DOC_PARAGRAPH_FIRST_STYLE"] = str(
-        paragraph_config.get("first_after_heading", {}).get("style", "")
-    )
-    env["MD2DOC_PARAGRAPH_NORMAL_STYLE"] = str(
-        paragraph_config.get("normal", {}).get("style", "")
-    )
+    for env_name, path, default in STYLE_ENV_MAPPINGS:
+        env[env_name] = str(_get_nested_value(mapping_config, path, default))
 
-    env["MD2DOC_CODE_BLOCK_STYLE"] = str(
-        mapping_config.get("blocks", {}).get("code_block", {}).get("style", "")
-    )
-    env["MD2DOC_IMAGE_PARAGRAPH_STYLE"] = str(
-        mapping_config.get("blocks", {}).get("image", {}).get("paragraph_style", "")
-    )
-    env["MD2DOC_IMAGE_CAPTION_STYLE"] = str(
-        mapping_config.get("blocks", {}).get("image", {}).get("caption_style", "")
-    )
-    env["MD2DOC_TABLE_STYLE"] = str(
-        mapping_config.get("blocks", {}).get("table", {}).get("style", "")
-    )
-    env["MD2DOC_TABLE_CAPTION_STYLE"] = str(
-        mapping_config.get("blocks", {}).get("table", {}).get("caption_style", "")
-    )
-    env["MD2DOC_INLINE_CODE_STYLE"] = str(
-        mapping_config.get("inline", {}).get("code", {}).get("style", "")
-    )
     env["MD2DOC_USE_FIRST_H1_AS_TITLE"] = str(
-        mapping_config.get("document", {}).get("use_first_h1_as_title", False)
+        _get_nested_value(mapping_config, ("document", "use_first_h1_as_title"), False)
     ).lower()
     return env
 
