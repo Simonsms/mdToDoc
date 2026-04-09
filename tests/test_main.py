@@ -2,6 +2,7 @@ from pathlib import Path
 
 from main import (
     _build_output_path,
+    _cleanup_intermediate_files,
     _ensure_output_directory,
     _resolve_config_path,
     _resolve_filter_path,
@@ -46,12 +47,10 @@ def test_validate_output_target_rejects_multiple_inputs_for_single_docx(
     tasks = [
         ConversionTask(
             source_path=tmp_path / "a.md",
-            output_path=tmp_path / "a.docx",
             temp_dir=tmp_path / ".tmp",
         ),
         ConversionTask(
             source_path=tmp_path / "b.md",
-            output_path=tmp_path / "b.docx",
             temp_dir=tmp_path / ".tmp",
         ),
     ]
@@ -80,3 +79,19 @@ def test_resolve_filter_path_uses_project_root():
     resolved = _resolve_filter_path()
 
     assert resolved == project_root() / "filters" / "md_to_docx.lua"
+
+
+def test_cleanup_intermediate_files_removes_generated_assets(tmp_path: Path):
+    temp_markdown_path = tmp_path / "demo.preprocessed.md"
+    temp_markdown_path.write_text("demo", encoding="utf-8")
+    mmd_path = tmp_path / "mermaid" / "demo.mmd"
+    png_path = tmp_path / "mermaid" / "demo.png"
+    mmd_path.parent.mkdir(parents=True)
+    mmd_path.write_text("graph TD", encoding="utf-8")
+    png_path.write_text("png", encoding="utf-8")
+
+    _cleanup_intermediate_files(temp_markdown_path, [mmd_path, png_path], keep_intermediate=False)
+
+    assert not temp_markdown_path.exists()
+    assert not mmd_path.exists()
+    assert not png_path.exists()

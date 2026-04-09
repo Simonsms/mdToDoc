@@ -119,6 +119,18 @@ String text = "✅";
     assert 'String text = "✅";' in cleaned
 
 
+def test_clean_special_symbols_uses_configured_symbol_list():
+    markdown = "业务标记 @ 保留说明"
+
+    cleaned = clean_special_symbols(
+        markdown,
+        allow_special_symbols=False,
+        configured_symbols=["@"],
+    )
+
+    assert "@" not in cleaned
+
+
 def test_apply_heading_numbering_fills_missing_h3_and_h4_numbers_only():
     markdown = """## 二、P0 致命问题（本周必须修复）
 
@@ -169,6 +181,31 @@ def test_render_mermaid_diagram_uses_stable_md5_name(
 
     monkeypatch.setattr("src.md_to_doc.preprocessor.subprocess.run", fake_run)
 
-    output_path = render_mermaid_diagram(diagram_text, tmp_path)
+    output_path, assets = render_mermaid_diagram(diagram_text, tmp_path)
 
     assert output_path.name == expected_name
+    assert assets == [tmp_path / expected_name.replace(".png", ".mmd"), tmp_path / expected_name]
+
+
+def test_replace_mermaid_blocks_with_assets_returns_generated_files(
+    tmp_path: Path,
+    monkeypatch,
+):
+    from src.md_to_doc.preprocessor import replace_mermaid_blocks_with_assets
+
+    markdown = """```mermaid
+flowchart LR
+  A --> B
+```"""
+    png_path = tmp_path / "mermaid" / "demo.png"
+    mmd_path = tmp_path / "mermaid" / "demo.mmd"
+
+    monkeypatch.setattr(
+        "src.md_to_doc.preprocessor.render_mermaid_diagram",
+        lambda _diagram_text, _asset_dir: (png_path, [mmd_path, png_path]),
+    )
+
+    rendered, assets = replace_mermaid_blocks_with_assets(markdown, tmp_path / "mermaid")
+
+    assert "![mermaid-diagram]" in rendered
+    assert assets == [mmd_path, png_path]

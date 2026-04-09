@@ -19,7 +19,6 @@ def scan_inputs(
     return [
         ConversionTask(
             source_path=path,
-            output_path=path.with_suffix(".docx"),
             temp_dir=build_temp_dir(
                 source_path=path,
                 input_root=input_path,

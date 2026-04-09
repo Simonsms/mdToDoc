@@ -11,10 +11,41 @@ def get_subprocess_encoding() -> str:
     return locale.getpreferredencoding(False)
 
 
+def _deep_merge(base: dict[str, Any], overlay: dict[str, Any]) -> dict[str, Any]:
+    merged = dict(base)
+    for key, value in overlay.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _deep_merge(merged[key], value)
+            continue
+        merged[key] = value
+    return merged
+
+
+def _load_yaml_file(path: Path) -> dict[str, Any]:
+    with path.open("r", encoding="utf-8") as handle:
+        return yaml.safe_load(handle) or {}
+
+
 def load_mapping_config(config_path: Path) -> dict[str, Any]:
-    with config_path.open("r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle) or {}
-    return data
+    config_dir = config_path.parent
+    merged: dict[str, Any] = {}
+
+    for sidecar_name, target_key in (
+        ("document.yaml", "document"),
+        ("content_rules.yaml", "content_rules"),
+    ):
+        sidecar_path = config_dir / sidecar_name
+        if not sidecar_path.exists():
+            continue
+
+        sidecar_data = _load_yaml_file(sidecar_path)
+        if target_key == "content_rules":
+            sidecar_data = {target_key: sidecar_data}
+
+        merged = _deep_merge(merged, sidecar_data)
+
+    mapping_data = _load_yaml_file(config_path)
+    return _deep_merge(merged, mapping_data)
 
 
 def build_pandoc_env(

@@ -11,6 +11,7 @@ def test_scan_inputs_returns_single_markdown_file(tmp_path: Path):
 
     assert len(tasks) == 1
     assert tasks[0].source_path == md_file
+    assert hasattr(tasks[0], "output_path") is False
 
 
 def test_scan_inputs_uses_custom_temp_dir_for_single_file(tmp_path: Path):

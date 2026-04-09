@@ -49,6 +49,30 @@ def test_load_mapping_config_reads_yaml_file(tmp_path: Path):
     assert config["blocks"]["code_block"]["style"] == "SourceCode"
 
 
+def test_load_mapping_config_merges_document_and_content_rule_sidecars(
+    tmp_path: Path,
+):
+    config_path = tmp_path / "mapping.yaml"
+    config_path.write_text(
+        "blocks:\n  code_block:\n    style: SourceCode\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "document.yaml").write_text(
+        "document:\n  generate_toc: true\n  heading_numbering: fill_missing\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "content_rules.yaml").write_text(
+        "text_cleanup:\n  remove_symbols:\n    - '@'\n",
+        encoding="utf-8",
+    )
+
+    config = load_mapping_config(config_path)
+
+    assert config["document"]["generate_toc"] is True
+    assert config["document"]["heading_numbering"] == "fill_missing"
+    assert config["content_rules"]["text_cleanup"]["remove_symbols"] == ["@"]
+
+
 def test_build_pandoc_env_maps_styles_to_environment_variables():
     config = {
         "document": {

@@ -13,7 +13,7 @@ from src.md_to_doc.pandoc_converter import build_pandoc_env, load_mapping_config
 from src.md_to_doc.preprocessor import (
     apply_heading_numbering,
     clean_special_symbols,
-    replace_mermaid_blocks,
+    replace_mermaid_blocks_with_assets,
     strip_horizontal_rules,
     strip_manual_toc,
 )
@@ -79,6 +79,38 @@ def _resolve_filter_path(root: Path | None = None) -> Path:
 
 def _resolve_temp_root(temp_dir: str | None) -> Path | None:
     return build_cli_temp_root(temp_dir)
+
+
+def _resolve_special_symbols(mapping_config: dict) -> list[str]:
+    return list(
+        mapping_config.get("content_rules", {})
+        .get("text_cleanup", {})
+        .get("remove_symbols", [])
+    )
+
+
+def _cleanup_intermediate_files(
+    temp_markdown_path: Path,
+    generated_assets: list[Path],
+    keep_intermediate: bool,
+) -> None:
+    if keep_intermediate:
+        return
+
+    if temp_markdown_path.exists():
+        temp_markdown_path.unlink()
+
+    for asset_path in generated_assets:
+        if asset_path.exists():
+            asset_path.unlink()
+
+    for directory in {
+        asset_path.parent for asset_path in generated_assets
+    } | {temp_markdown_path.parent}:
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
 
 
 def _handle_convert(args) -> int:
@@ -161,6 +193,7 @@ def _handle_convert(args) -> int:
             allow_special_symbols=bool(
                 mapping_config.get("document", {}).get("allow_special_symbols", False)
             ),
+            configured_symbols=_resolve_special_symbols(mapping_config),
         )
         markdown_text = strip_horizontal_rules(markdown_text)
         if mapping_config.get("document", {}).get("replace_manual_toc"):
@@ -169,7 +202,7 @@ def _handle_convert(args) -> int:
             markdown_text,
             mode=str(mapping_config.get("document", {}).get("heading_numbering", "off")),
         )
-        preprocessed_markdown = replace_mermaid_blocks(
+        preprocessed_markdown, generated_assets = replace_mermaid_blocks_with_assets(
             markdown_text,
             task.temp_dir / "mermaid",
         )
@@ -215,8 +248,11 @@ def _handle_convert(args) -> int:
                 )
                 return 1
 
-        if not args.keep_intermediate and temp_markdown_path.exists():
-            temp_markdown_path.unlink()
+        _cleanup_intermediate_files(
+            temp_markdown_path,
+            generated_assets,
+            keep_intermediate=args.keep_intermediate,
+        )
 
         print(
             format_report_item(

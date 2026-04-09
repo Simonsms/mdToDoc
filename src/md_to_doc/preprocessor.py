@@ -61,10 +61,15 @@ def strip_horizontal_rules(markdown_text: str) -> str:
     return cleaned + "\n"
 
 
-def clean_special_symbols(markdown_text: str, allow_special_symbols: bool) -> str:
+def clean_special_symbols(
+    markdown_text: str,
+    allow_special_symbols: bool,
+    configured_symbols: list[str] | None = None,
+) -> str:
     if allow_special_symbols:
         return markdown_text
 
+    symbols = list(dict.fromkeys(DECORATIVE_SYMBOLS + list(configured_symbols or [])))
     lines = markdown_text.splitlines()
     cleaned_lines: list[str] = []
     in_fence = False
@@ -81,7 +86,7 @@ def clean_special_symbols(markdown_text: str, allow_special_symbols: bool) -> st
             continue
 
         cleaned_line = line
-        for symbol in DECORATIVE_SYMBOLS:
+        for symbol in symbols:
             cleaned_line = cleaned_line.replace(symbol, "")
         cleaned_lines.append(cleaned_line)
 
@@ -247,7 +252,7 @@ def build_mermaid_command(
     ]
 
 
-def render_mermaid_diagram(diagram_text: str, asset_dir: Path) -> Path:
+def render_mermaid_diagram(diagram_text: str, asset_dir: Path) -> tuple[Path, list[Path]]:
     mmdc_path = resolve_tool_path("mmdc", local_mermaid_candidates())
     if mmdc_path is None:
         raise FileNotFoundError("mmdc not found in PATH or node_modules/.bin")
@@ -271,17 +276,27 @@ def render_mermaid_diagram(diagram_text: str, asset_dir: Path) -> Path:
         text=True,
         encoding="utf-8",
     )
-    return output_path
+    return output_path, [source_path, output_path]
 
 
 def replace_mermaid_blocks(markdown_text: str, asset_dir: Path) -> str:
+    rendered, _assets = replace_mermaid_blocks_with_assets(markdown_text, asset_dir)
+    return rendered
+
+
+def replace_mermaid_blocks_with_assets(
+    markdown_text: str,
+    asset_dir: Path,
+) -> tuple[str, list[Path]]:
     asset_dir.mkdir(parents=True, exist_ok=True)
+    generated_assets: list[Path] = []
 
     def repl(match: re.Match[str]) -> str:
-        image_path = render_mermaid_diagram(match.group(1), asset_dir)
+        image_path, assets = render_mermaid_diagram(match.group(1), asset_dir)
+        generated_assets.extend(assets)
         return f"![mermaid-diagram]({image_path.as_posix()})"
 
-    return MERMAID_BLOCK.sub(repl, markdown_text)
+    return MERMAID_BLOCK.sub(repl, markdown_text), generated_assets
 
 
 def strip_generated_symbols(text: str) -> str:
