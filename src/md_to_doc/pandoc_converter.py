@@ -3,13 +3,14 @@ import subprocess
 
 
 def build_pandoc_command(
+    pandoc_path: Path,
     source_path: Path,
     output_path: Path,
     template_path: Path,
     filter_path: Path,
 ) -> list[str]:
     return [
-        "pandoc",
+        str(pandoc_path),
         str(source_path),
         "-o",
         str(output_path),

@@ -1,8 +1,12 @@
 from src.md_to_doc.cli import build_parser
 from pathlib import Path
 
-from src.md_to_doc.environment import CheckResult, check_template
-from src.md_to_doc.word_postprocess import PostProcessOptions
+from src.md_to_doc.environment import (
+    CheckResult,
+    check_template,
+    resolve_tool_path,
+)
+from src.md_to_doc.word_postprocess import PostProcessOptions, post_process_docx
 
 
 def test_build_parser_has_convert_and_check():
@@ -52,3 +56,27 @@ def test_check_template_reports_missing_file(tmp_path: Path):
 
     assert result.ok is False
     assert result.required is True
+
+
+def test_resolve_tool_path_prefers_local_candidate(tmp_path: Path):
+    local_tool = tmp_path / "tools" / "pandoc" / "pandoc.exe"
+    local_tool.parent.mkdir(parents=True)
+    local_tool.write_text("", encoding="utf-8")
+
+    resolved = resolve_tool_path(
+        tool_name="pandoc",
+        local_candidates=[local_tool],
+    )
+
+    assert resolved == local_tool
+
+
+def test_post_process_docx_raises_for_missing_file(tmp_path: Path):
+    missing_path = tmp_path / "missing.docx"
+
+    try:
+        post_process_docx(missing_path, PostProcessOptions())
+    except FileNotFoundError:
+        assert True
+    else:
+        assert False, "expected FileNotFoundError"

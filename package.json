@@ -1,0 +1,9 @@
+{
+  "name": "md-to-doc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local tooling for Mermaid rendering in md-to-doc.",
+  "devDependencies": {
+    "@mermaid-js/mermaid-cli": "^11.12.0"
+  }
+}

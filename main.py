@@ -1,7 +1,12 @@
 from pathlib import Path
 
 from src.md_to_doc.cli import build_parser
-from src.md_to_doc.environment import check_pandoc, run_checks
+from src.md_to_doc.environment import (
+    check_pandoc,
+    local_pandoc_candidates,
+    resolve_tool_path,
+    run_checks,
+)
 from src.md_to_doc.pandoc_converter import build_pandoc_command, run_pandoc
 from src.md_to_doc.preprocessor import replace_mermaid_blocks
 from src.md_to_doc.reporter import ReportItem, format_report_item
@@ -61,6 +66,19 @@ def _handle_convert(args) -> int:
             )
         )
         return 1
+    pandoc_path = resolve_tool_path("pandoc", local_pandoc_candidates())
+    if pandoc_path is None:
+        print(
+            format_report_item(
+                ReportItem(
+                    file_name=input_path.name,
+                    stage="pandoc",
+                    status="fail",
+                    message="pandoc path resolution failed",
+                )
+            )
+        )
+        return 1
 
     tasks = scan_inputs(input_path, recursive=args.recursive)
     output_target.mkdir(parents=True, exist_ok=True)
@@ -77,6 +95,7 @@ def _handle_convert(args) -> int:
 
         output_path = _build_output_path(task.source_path, output_target)
         command = build_pandoc_command(
+            pandoc_path=pandoc_path,
             source_path=temp_markdown_path,
             output_path=output_path,
             template_path=template_path,

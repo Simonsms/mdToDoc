@@ -12,23 +12,56 @@ class CheckResult:
     detail: str
 
 
+def project_root() -> Path:
+    return Path(__file__).resolve().parents[2]
+
+
+def resolve_tool_path(tool_name: str, local_candidates: list[Path]) -> Path | None:
+    for candidate in local_candidates:
+        if candidate.exists():
+            return candidate
+
+    system_path = which(tool_name)
+    if system_path:
+        return Path(system_path)
+    return None
+
+
+def local_pandoc_candidates() -> list[Path]:
+    root = project_root()
+    direct = [
+        root / "tools" / "pandoc" / "pandoc.exe",
+        root / "tools" / "pandoc" / "pandoc",
+    ]
+    versioned = sorted((root / "tools" / "pandoc").glob("pandoc-*/pandoc.exe"))
+    return direct + versioned
+
+
+def local_mermaid_candidates() -> list[Path]:
+    root = project_root()
+    return [
+        root / "node_modules" / ".bin" / "mmdc.cmd",
+        root / "node_modules" / ".bin" / "mmdc",
+    ]
+
+
 def check_pandoc() -> CheckResult:
-    pandoc_path = which("pandoc")
+    pandoc_path = resolve_tool_path("pandoc", local_pandoc_candidates())
     return CheckResult(
         name="pandoc",
         ok=pandoc_path is not None,
         required=True,
-        detail=pandoc_path or "pandoc not found in PATH",
+        detail=str(pandoc_path) if pandoc_path else "pandoc not found in PATH or tools/pandoc",
     )
 
 
 def check_mermaid_cli() -> CheckResult:
-    mermaid_path = which("mmdc")
+    mermaid_path = resolve_tool_path("mmdc", local_mermaid_candidates())
     return CheckResult(
         name="mermaid-cli",
         ok=mermaid_path is not None,
         required=False,
-        detail=mermaid_path or "mmdc not found in PATH",
+        detail=str(mermaid_path) if mermaid_path else "mmdc not found in PATH or node_modules/.bin",
     )
 
 

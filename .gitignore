@@ -6,3 +6,9 @@ dist/
 *.pyc
 temp/
 output/
+node_modules/
+package-lock.json
+pnpm-lock.yaml
+tools/pandoc/
+doc/*.docx
+**/.tmp/

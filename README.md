@@ -9,20 +9,30 @@ Windows 本地 Markdown 转 DOCX 工具。
 当前实现包含以下基础链路：
 
 - `check`：检查 `pandoc`、Word COM、Mermaid CLI、模板路径、配置路径
-- `convert`：扫描 Markdown，预处理 Mermaid 代码块，组装 Pandoc 命令，并在可用时进入 Word 后处理
+- `convert`：扫描 Markdown，预处理 Mermaid 代码块，调用 Pandoc 生成 DOCX，并进入 Word 后处理
 
 ## 前置依赖
 
 - Python 3.13+
 - Microsoft Word
-- `pandoc`
-- Mermaid CLI：`mmdc`
+- 本地 `pandoc`，默认优先从 `tools/pandoc` 查找
+- Mermaid CLI：`mmdc`，默认优先从 `node_modules/.bin` 查找
 
 当前开发机已验证：
 
 - Word COM 可用
-- `pandoc` 未安装
-- `mmdc` 未安装
+- 本地 Pandoc 可用：`tools/pandoc/pandoc-3.9.0.2/pandoc.exe`
+- 本地 Mermaid CLI 可用：`node_modules/.bin/mmdc.cmd`
+
+## 本地依赖安装
+
+Mermaid CLI 推荐使用 `pnpm` 安装：
+
+```powershell
+pnpm install
+```
+
+Pandoc 使用仓库内便携版，不依赖全局安装。
 
 ## 使用方式
 
@@ -69,7 +79,6 @@ python main.py convert `
 
 ## 已知限制
 
-- `pandoc` 未安装前，`convert` 会在 `pandoc` 阶段明确失败
-- `mmdc` 未安装前，Mermaid 目前只完成占位预处理，未接真实渲染
-- Word COM 后处理目前只有最小入口，尚未接目录刷新、域刷新和版面补偿
 - Lua filter 目前还是骨架，尚未实现完整样式映射
+- Mermaid 当前已接真实 PNG 渲染，但尺寸、题注和版式规则还没有细化
+- Word COM 已接目录和域更新、图片居中、表格自适应，但还没有补页眉页脚、分页控制等细节规则
