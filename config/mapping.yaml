@@ -1,0 +1,44 @@
+document:
+  allow_special_symbols: false
+  generate_toc: true
+  replace_manual_toc: true
+  use_first_h1_as_title: true
+
+blocks:
+  heading:
+    1: { style: "10" }
+    2: { style: "20" }
+    3: { style: "3" }
+    4: { style: "4" }
+
+  paragraph:
+    first_after_heading: { style: "FirstParagraph" }
+    normal: { style: "a0" }
+
+  code_block:
+    style: "SourceCode"
+
+  mermaid:
+    enabled: true
+    render_before_pandoc: true
+    output_format: "png"
+    paragraph_style: "Figure"
+    caption_style: "ImageCaption"
+
+  table:
+    style: "Table"
+    caption_style: "TableCaption"
+
+  image:
+    paragraph_style: "Figure"
+    caption_style: "ImageCaption"
+
+inline:
+  code: { style: "InlineCode" }
+  hyperlink: { style: "ae" }
+
+post_process:
+  update_fields: true
+  update_toc: true
+  center_images: true
+  fit_wide_tables: true

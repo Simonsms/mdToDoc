@@ -1,0 +1,118 @@
+from pathlib import Path
+
+from src.md_to_doc.cli import build_parser
+from src.md_to_doc.environment import check_pandoc, run_checks
+from src.md_to_doc.pandoc_converter import build_pandoc_command, run_pandoc
+from src.md_to_doc.preprocessor import replace_mermaid_blocks
+from src.md_to_doc.reporter import ReportItem, format_report_item
+from src.md_to_doc.scanner import scan_inputs
+from src.md_to_doc.word_postprocess import PostProcessOptions, post_process_docx
+
+
+def _handle_check(args) -> int:
+    results = run_checks(
+        template_path=Path(args.template) if args.template else None,
+        config_path=Path(args.config) if args.config else None,
+    )
+    has_required_failure = False
+    for result in results:
+        status = "OK" if result.ok else "FAIL"
+        print(f"{result.name}: {status} - {result.detail}")
+        if result.required and not result.ok:
+            has_required_failure = True
+    return 1 if has_required_failure else 0
+
+
+def _build_output_path(source_path: Path, output_target: Path) -> Path:
+    if output_target.suffix.lower() == ".docx":
+        return output_target
+    return output_target / f"{source_path.stem}.docx"
+
+
+def _handle_convert(args) -> int:
+    input_path = Path(args.input)
+    template_path = Path(args.template)
+    output_target = Path(args.output)
+    filter_path = Path("filters/md_to_docx.lua")
+
+    if not template_path.exists():
+        print(
+            format_report_item(
+                ReportItem(
+                    file_name=input_path.name,
+                    stage="convert",
+                    status="fail",
+                    message=f"template not found: {template_path}",
+                )
+            )
+        )
+        return 1
+
+    pandoc_check = check_pandoc()
+    if not pandoc_check.ok:
+        print(
+            format_report_item(
+                ReportItem(
+                    file_name=input_path.name,
+                    stage="pandoc",
+                    status="fail",
+                    message=pandoc_check.detail,
+                )
+            )
+        )
+        return 1
+
+    tasks = scan_inputs(input_path, recursive=args.recursive)
+    output_target.mkdir(parents=True, exist_ok=True)
+
+    for task in tasks:
+        task.temp_dir.mkdir(parents=True, exist_ok=True)
+        temp_markdown_path = task.temp_dir / f"{task.source_path.stem}.preprocessed.md"
+        markdown_text = task.source_path.read_text(encoding="utf-8")
+        preprocessed_markdown = replace_mermaid_blocks(
+            markdown_text,
+            task.temp_dir / "mermaid",
+        )
+        temp_markdown_path.write_text(preprocessed_markdown, encoding="utf-8")
+
+        output_path = _build_output_path(task.source_path, output_target)
+        command = build_pandoc_command(
+            source_path=temp_markdown_path,
+            output_path=output_path,
+            template_path=template_path,
+            filter_path=filter_path,
+        )
+        run_pandoc(command)
+
+        if not args.disable_word_postprocess:
+            post_process_docx(output_path, PostProcessOptions())
+
+        if not args.keep_intermediate and temp_markdown_path.exists():
+            temp_markdown_path.unlink()
+
+        print(
+            format_report_item(
+                ReportItem(
+                    file_name=task.source_path.name,
+                    stage="convert",
+                    status="ok",
+                    message=str(output_path),
+                )
+            )
+        )
+
+    return 0
+
+
+def main() -> int:
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.command == "check":
+        return _handle_check(args)
+    if args.command == "convert":
+        return _handle_convert(args)
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
