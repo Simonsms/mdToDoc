@@ -1,8 +1,10 @@
 from pathlib import Path
+import locale
 
 from src.md_to_doc.pandoc_converter import (
     build_pandoc_command,
     build_pandoc_env,
+    get_subprocess_encoding,
     load_mapping_config,
 )
 
@@ -98,3 +100,7 @@ def test_build_pandoc_env_maps_table_and_caption_styles():
     assert env["MD2DOC_TABLE_STYLE"] == "Table"
     assert env["MD2DOC_TABLE_CAPTION_STYLE"] == "Table Caption"
     assert env["MD2DOC_IMAGE_CAPTION_STYLE"] == "Image Caption"
+
+
+def test_get_subprocess_encoding_uses_system_preferred_encoding():
+    assert get_subprocess_encoding() == locale.getpreferredencoding(False)

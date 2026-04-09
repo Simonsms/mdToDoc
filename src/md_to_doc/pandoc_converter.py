@@ -1,9 +1,14 @@
+import locale
 from pathlib import Path
 import os
 import subprocess
 from typing import Any
 
 import yaml
+
+
+def get_subprocess_encoding() -> str:
+    return locale.getpreferredencoding(False)
 
 
 def load_mapping_config(config_path: Path) -> dict[str, Any]:
@@ -81,11 +86,13 @@ def run_pandoc(
     command: list[str],
     extra_env: dict[str, str] | None = None,
 ) -> subprocess.CompletedProcess[str]:
+    encoding = get_subprocess_encoding()
     return subprocess.run(
         command,
         check=True,
         capture_output=True,
         text=True,
-        encoding="utf-8",
+        encoding=encoding,
+        errors="replace",
         env=extra_env,
     )

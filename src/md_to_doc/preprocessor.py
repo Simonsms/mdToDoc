@@ -6,7 +6,62 @@ from .environment import local_mermaid_candidates, resolve_tool_path
 
 
 MERMAID_BLOCK = re.compile(r"```mermaid\r?\n(.*?)\r?\n```", re.DOTALL)
-DECORATIVE_SYMBOLS = ["🔴", "✅", "⭐"]
+DECORATIVE_SYMBOLS = ["🔴", "✅", "⭐", "✓", "✔"]
+CHINESE_DIGITS = {
+    "零": 0,
+    "一": 1,
+    "二": 2,
+    "三": 3,
+    "四": 4,
+    "五": 5,
+    "六": 6,
+    "七": 7,
+    "八": 8,
+    "九": 9,
+    "两": 2,
+}
+CHINESE_UNITS = {"十": 10, "百": 100, "千": 1000}
+
+
+def strip_horizontal_rules(markdown_text: str) -> str:
+    lines = markdown_text.splitlines()
+    kept: list[str] = []
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped in {"---", "***", "___"}:
+            continue
+        kept.append(line)
+
+    cleaned = "\n".join(kept).strip()
+    return cleaned + "\n"
+
+
+def clean_special_symbols(markdown_text: str, allow_special_symbols: bool) -> str:
+    if allow_special_symbols:
+        return markdown_text
+
+    lines = markdown_text.splitlines()
+    cleaned_lines: list[str] = []
+    in_fence = False
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            in_fence = not in_fence
+            cleaned_lines.append(line)
+            continue
+
+        if in_fence:
+            cleaned_lines.append(line)
+            continue
+
+        cleaned_line = line
+        for symbol in DECORATIVE_SYMBOLS:
+            cleaned_line = cleaned_line.replace(symbol, "")
+        cleaned_lines.append(cleaned_line)
+
+    return "\n".join(cleaned_lines).strip() + "\n"
 
 
 def strip_manual_toc(markdown_text: str) -> str:
@@ -36,6 +91,120 @@ def strip_manual_toc(markdown_text: str) -> str:
 
     cleaned = "\n".join(result).strip()
     return cleaned + "\n"
+
+
+def _extract_heading_text(line: str) -> tuple[int, str] | None:
+    match = re.match(r"^(#{2,6})\s+(.*)$", line)
+    if not match:
+        return None
+    return len(match.group(1)), match.group(2).strip()
+
+
+def _has_numeric_prefix(text: str) -> bool:
+    return re.match(r"^\d+(\.\d+)*[\s、.]", text) is not None
+
+
+def _parse_chinese_numeral(token: str) -> int | None:
+    if not token:
+        return None
+
+    total = 0
+    current = 0
+
+    for char in token:
+        if char in CHINESE_DIGITS:
+            current = CHINESE_DIGITS[char]
+            continue
+        if char in CHINESE_UNITS:
+            if current == 0:
+                current = 1
+            total += current * CHINESE_UNITS[char]
+            current = 0
+            continue
+        return None
+
+    return total + current
+
+
+def _extract_outline_numbers(text: str) -> tuple[int, ...] | None:
+    match = re.match(r"^(\d+(?:\.\d+){0,4})[\s、.]", text)
+    if match is None:
+        return None
+    return tuple(int(part) for part in match.group(1).split("."))
+
+
+def _extract_level_2_sequence(text: str) -> int | None:
+    numeric_match = re.match(r"^(\d+)[\s、.]", text)
+    if numeric_match is not None:
+        return int(numeric_match.group(1))
+
+    chinese_match = re.match(r"^([零一二三四五六七八九十百千两]+)[、.．]", text)
+    if chinese_match is None:
+        return None
+
+    return _parse_chinese_numeral(chinese_match.group(1))
+
+
+def apply_heading_numbering(markdown_text: str, mode: str) -> str:
+    if mode != "fill_missing":
+        return markdown_text
+
+    lines = markdown_text.splitlines()
+    counters = {2: 0, 3: 0, 4: 0}
+    numbered_lines: list[str] = []
+
+    for line in lines:
+        parsed = _extract_heading_text(line)
+        if parsed is None:
+            numbered_lines.append(line)
+            continue
+
+        level, text = parsed
+        if level == 2:
+            explicit_level_2 = _extract_level_2_sequence(text)
+            if explicit_level_2 is not None:
+                counters[2] = explicit_level_2
+            else:
+                counters[2] += 1
+            counters[3] = 0
+            counters[4] = 0
+            numbered_lines.append(line)
+            continue
+
+        if level == 3:
+            explicit_numbers = _extract_outline_numbers(text)
+            if explicit_numbers is not None and len(explicit_numbers) >= 2:
+                counters[2] = explicit_numbers[0]
+                counters[3] = explicit_numbers[1]
+                counters[4] = 0
+                numbered_lines.append(line)
+                continue
+
+            counters[3] += 1
+            counters[4] = 0
+            if not _has_numeric_prefix(text) and counters[2] > 0:
+                text = f"{counters[2]}.{counters[3]} {text}"
+            numbered_lines.append(f"{'#' * level} {text}")
+            continue
+
+        if level == 4:
+            explicit_numbers = _extract_outline_numbers(text)
+            if explicit_numbers is not None and len(explicit_numbers) >= 3:
+                counters[2] = explicit_numbers[0]
+                counters[3] = explicit_numbers[1]
+                counters[4] = explicit_numbers[2]
+                numbered_lines.append(line)
+                continue
+
+            counters[4] += 1
+            if not _has_numeric_prefix(text) and counters[2] > 0 and counters[3] > 0:
+                text = f"{counters[2]}.{counters[3]}.{counters[4]} {text}"
+            numbered_lines.append(f"{'#' * level} {text}")
+            continue
+
+        numbered_lines.append(line)
+
+    return "\n".join(numbered_lines).strip() + "\n"
 
 
 def build_mermaid_command(

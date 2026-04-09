@@ -9,8 +9,18 @@ from src.md_to_doc.environment import (
 )
 from src.md_to_doc.pandoc_converter import build_pandoc_command, run_pandoc
 from src.md_to_doc.pandoc_converter import build_pandoc_env, load_mapping_config
-from src.md_to_doc.preprocessor import replace_mermaid_blocks, strip_manual_toc
-from src.md_to_doc.reporter import ReportItem, format_report_item
+from src.md_to_doc.preprocessor import (
+    apply_heading_numbering,
+    clean_special_symbols,
+    replace_mermaid_blocks,
+    strip_horizontal_rules,
+    strip_manual_toc,
+)
+from src.md_to_doc.reporter import (
+    ReportItem,
+    format_exception_message,
+    format_report_item,
+)
 from src.md_to_doc.scanner import scan_inputs
 from src.md_to_doc.word_postprocess import (
     build_post_process_options,
@@ -97,8 +107,19 @@ def _handle_convert(args) -> int:
         task.temp_dir.mkdir(parents=True, exist_ok=True)
         temp_markdown_path = task.temp_dir / f"{task.source_path.stem}.preprocessed.md"
         markdown_text = task.source_path.read_text(encoding="utf-8")
+        markdown_text = clean_special_symbols(
+            markdown_text,
+            allow_special_symbols=bool(
+                mapping_config.get("document", {}).get("allow_special_symbols", False)
+            ),
+        )
+        markdown_text = strip_horizontal_rules(markdown_text)
         if mapping_config.get("document", {}).get("replace_manual_toc"):
             markdown_text = strip_manual_toc(markdown_text)
+        markdown_text = apply_heading_numbering(
+            markdown_text,
+            mode=str(mapping_config.get("document", {}).get("heading_numbering", "off")),
+        )
         preprocessed_markdown = replace_mermaid_blocks(
             markdown_text,
             task.temp_dir / "mermaid",
@@ -114,10 +135,36 @@ def _handle_convert(args) -> int:
             filter_path=filter_path,
             document_options=mapping_config.get("document", {}),
         )
-        run_pandoc(command, extra_env=pandoc_env)
+        try:
+            run_pandoc(command, extra_env=pandoc_env)
+        except Exception as error:
+            print(
+                format_report_item(
+                    ReportItem(
+                        file_name=task.source_path.name,
+                        stage="pandoc",
+                        status="fail",
+                        message=format_exception_message(error),
+                    )
+                )
+            )
+            return 1
 
         if not args.disable_word_postprocess:
-            post_process_docx(output_path, post_process_options)
+            try:
+                post_process_docx(output_path, post_process_options)
+            except Exception as error:
+                print(
+                    format_report_item(
+                        ReportItem(
+                            file_name=task.source_path.name,
+                            stage="word-postprocess",
+                            status="fail",
+                            message=format_exception_message(error),
+                        )
+                    )
+                )
+                return 1
 
         if not args.keep_intermediate and temp_markdown_path.exists():
             temp_markdown_path.unlink()

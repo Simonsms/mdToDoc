@@ -1,8 +1,11 @@
 from pathlib import Path
 
 from src.md_to_doc.preprocessor import (
+    apply_heading_numbering,
     build_mermaid_command,
+    clean_special_symbols,
     replace_mermaid_blocks,
+    strip_horizontal_rules,
     strip_manual_toc,
     strip_generated_symbols,
 )
@@ -57,3 +60,69 @@ def test_strip_manual_toc_removes_heading_and_list_block():
     assert "## 目录" not in cleaned
     assert "- [一](#一)" not in cleaned
     assert "## 一" in cleaned
+
+
+def test_strip_horizontal_rules_removes_markdown_thematic_breaks():
+    markdown = """# 标题
+
+---
+
+## 一
+
+正文
+"""
+
+    cleaned = strip_horizontal_rules(markdown)
+
+    assert "---" not in cleaned
+    assert "## 一" in cleaned
+
+
+def test_clean_special_symbols_removes_checkmarks_but_keeps_code_fences():
+    markdown = """影响的业务场景: - ✓ 台账列表查询 - ✔ 业务数据查询
+
+```java
+// 保留 ✓
+String text = "✅";
+```
+"""
+
+    cleaned = clean_special_symbols(markdown, allow_special_symbols=False)
+
+    prose_block = cleaned.split("```", maxsplit=1)[0]
+
+    assert "✓" not in prose_block
+    assert "✔" not in prose_block
+    assert "// 保留 ✓" in cleaned
+    assert 'String text = "✅";' in cleaned
+
+
+def test_apply_heading_numbering_fills_missing_h3_and_h4_numbers_only():
+    markdown = """## 二、P0 致命问题（本周必须修复）
+
+### 问题 #1: 严重数据冗余 - 双重存储
+
+#### 问题描述
+
+### 2.2 已有编号标题
+"""
+
+    numbered = apply_heading_numbering(markdown, mode="fill_missing")
+
+    assert "### 2.1 问题 #1: 严重数据冗余 - 双重存储" in numbered
+    assert "#### 2.1.1 问题描述" in numbered
+    assert "### 2.2 已有编号标题" in numbered
+
+
+def test_apply_heading_numbering_continues_after_existing_h3_number():
+    markdown = """## 二、P0 致命问题（本周必须修复）
+
+### 2.2 已有编号标题
+
+#### 问题描述
+"""
+
+    numbered = apply_heading_numbering(markdown, mode="fill_missing")
+
+    assert "### 2.2 已有编号标题" in numbered
+    assert "#### 2.2.1 问题描述" in numbered

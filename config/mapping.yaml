@@ -3,6 +3,7 @@ document:
   generate_toc: true
   replace_manual_toc: true
   use_first_h1_as_title: true
+  heading_numbering: off
 
 blocks:
   heading:
