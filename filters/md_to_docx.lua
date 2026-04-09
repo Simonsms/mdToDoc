@@ -12,6 +12,9 @@ local paragraph_normal_style = os.getenv("MD2DOC_PARAGRAPH_NORMAL_STYLE") or "a0
 local code_block_style = os.getenv("MD2DOC_CODE_BLOCK_STYLE") or "SourceCode"
 local inline_code_style = os.getenv("MD2DOC_INLINE_CODE_STYLE") or "InlineCode"
 local image_paragraph_style = os.getenv("MD2DOC_IMAGE_PARAGRAPH_STYLE") or "Figure"
+local image_caption_style = os.getenv("MD2DOC_IMAGE_CAPTION_STYLE") or "Image Caption"
+local table_style = os.getenv("MD2DOC_TABLE_STYLE") or "Table"
+local table_caption_style = os.getenv("MD2DOC_TABLE_CAPTION_STYLE") or "Table Caption"
 
 local function with_custom_style(attr, style_name)
   if style_name == nil or style_name == "" then
@@ -39,6 +42,31 @@ function Code(el)
     { pandoc.Str(el.text) },
     pandoc.Attr("", {}, { ["custom-style"] = inline_code_style })
   )
+end
+
+function Image(el)
+  if el.caption and #el.caption > 0 then
+    el.caption = pandoc.Span(
+      el.caption,
+      pandoc.Attr("", {}, { ["custom-style"] = image_caption_style })
+    )
+  end
+  return el
+end
+
+function Table(el)
+  el.attr = with_custom_style(el.attr, table_style)
+  if el.caption and el.caption.long and #el.caption.long > 0 then
+    el.caption.long = {
+      pandoc.Plain(
+        pandoc.Span(
+          el.caption.long[1].content or el.caption.long[1],
+          pandoc.Attr("", {}, { ["custom-style"] = table_caption_style })
+        )
+      )
+    }
+  end
+  return el
 end
 
 function Pandoc(doc)

@@ -77,3 +77,24 @@ def test_build_pandoc_env_maps_styles_to_environment_variables():
     assert env["MD2DOC_PARAGRAPH_NORMAL_STYLE"] == "Body Text"
     assert env["MD2DOC_CODE_BLOCK_STYLE"] == "Source Code"
     assert env["MD2DOC_INLINE_CODE_STYLE"] == "Inline Code"
+
+
+def test_build_pandoc_env_maps_table_and_caption_styles():
+    config = {
+        "blocks": {
+            "table": {
+                "style": "Table",
+                "caption_style": "Table Caption",
+            },
+            "image": {
+                "paragraph_style": "Figure",
+                "caption_style": "Image Caption",
+            },
+        }
+    }
+
+    env = build_pandoc_env(config, base_env={})
+
+    assert env["MD2DOC_TABLE_STYLE"] == "Table"
+    assert env["MD2DOC_TABLE_CAPTION_STYLE"] == "Table Caption"
+    assert env["MD2DOC_IMAGE_CAPTION_STYLE"] == "Image Caption"

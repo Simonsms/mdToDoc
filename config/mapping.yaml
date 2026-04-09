@@ -42,3 +42,6 @@ post_process:
   update_toc: true
   center_images: true
   fit_wide_tables: true
+  keep_heading_with_next: true
+  keep_table_rows_together: true
+  page_break_before_heading_1: false

@@ -3,6 +3,7 @@ from pathlib import Path
 from src.md_to_doc.preprocessor import (
     build_mermaid_command,
     replace_mermaid_blocks,
+    strip_manual_toc,
     strip_generated_symbols,
 )
 
@@ -36,3 +37,23 @@ def test_build_mermaid_command_contains_input_and_output_paths(tmp_path: Path):
     assert command[0].endswith("mmdc.cmd")
     assert "-i" in command
     assert "-o" in command
+
+
+def test_strip_manual_toc_removes_heading_and_list_block():
+    markdown = """# 标题
+
+## 目录
+
+- [一](#一)
+- [二](#二)
+
+## 一
+
+正文
+"""
+
+    cleaned = strip_manual_toc(markdown)
+
+    assert "## 目录" not in cleaned
+    assert "- [一](#一)" not in cleaned
+    assert "## 一" in cleaned

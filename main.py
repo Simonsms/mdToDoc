@@ -9,10 +9,13 @@ from src.md_to_doc.environment import (
 )
 from src.md_to_doc.pandoc_converter import build_pandoc_command, run_pandoc
 from src.md_to_doc.pandoc_converter import build_pandoc_env, load_mapping_config
-from src.md_to_doc.preprocessor import replace_mermaid_blocks
+from src.md_to_doc.preprocessor import replace_mermaid_blocks, strip_manual_toc
 from src.md_to_doc.reporter import ReportItem, format_report_item
 from src.md_to_doc.scanner import scan_inputs
-from src.md_to_doc.word_postprocess import PostProcessOptions, post_process_docx
+from src.md_to_doc.word_postprocess import (
+    build_post_process_options,
+    post_process_docx,
+)
 
 
 def _handle_check(args) -> int:
@@ -83,6 +86,9 @@ def _handle_convert(args) -> int:
         return 1
     mapping_config = load_mapping_config(config_path)
     pandoc_env = build_pandoc_env(mapping_config)
+    post_process_options = build_post_process_options(
+        mapping_config.get("post_process", {})
+    )
 
     tasks = scan_inputs(input_path, recursive=args.recursive)
     output_target.mkdir(parents=True, exist_ok=True)
@@ -91,6 +97,8 @@ def _handle_convert(args) -> int:
         task.temp_dir.mkdir(parents=True, exist_ok=True)
         temp_markdown_path = task.temp_dir / f"{task.source_path.stem}.preprocessed.md"
         markdown_text = task.source_path.read_text(encoding="utf-8")
+        if mapping_config.get("document", {}).get("replace_manual_toc"):
+            markdown_text = strip_manual_toc(markdown_text)
         preprocessed_markdown = replace_mermaid_blocks(
             markdown_text,
             task.temp_dir / "mermaid",
@@ -109,7 +117,7 @@ def _handle_convert(args) -> int:
         run_pandoc(command, extra_env=pandoc_env)
 
         if not args.disable_word_postprocess:
-            post_process_docx(output_path, PostProcessOptions())
+            post_process_docx(output_path, post_process_options)
 
         if not args.keep_intermediate and temp_markdown_path.exists():
             temp_markdown_path.unlink()

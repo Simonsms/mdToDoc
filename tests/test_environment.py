@@ -6,7 +6,11 @@ from src.md_to_doc.environment import (
     check_template,
     resolve_tool_path,
 )
-from src.md_to_doc.word_postprocess import PostProcessOptions, post_process_docx
+from src.md_to_doc.word_postprocess import (
+    PostProcessOptions,
+    build_post_process_options,
+    post_process_docx,
+)
 
 
 def test_build_parser_has_convert_and_check():
@@ -80,3 +84,21 @@ def test_post_process_docx_raises_for_missing_file(tmp_path: Path):
         assert True
     else:
         assert False, "expected FileNotFoundError"
+
+
+def test_build_post_process_options_reads_layout_flags():
+    options = build_post_process_options(
+        {
+            "update_fields": True,
+            "update_toc": True,
+            "center_images": True,
+            "fit_wide_tables": True,
+            "keep_heading_with_next": True,
+            "keep_table_rows_together": True,
+            "page_break_before_heading_1": True,
+        }
+    )
+
+    assert options.keep_heading_with_next is True
+    assert options.keep_table_rows_together is True
+    assert options.page_break_before_heading_1 is True

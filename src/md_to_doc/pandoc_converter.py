@@ -36,6 +36,15 @@ def build_pandoc_env(
     env["MD2DOC_IMAGE_PARAGRAPH_STYLE"] = str(
         mapping_config.get("blocks", {}).get("image", {}).get("paragraph_style", "")
     )
+    env["MD2DOC_IMAGE_CAPTION_STYLE"] = str(
+        mapping_config.get("blocks", {}).get("image", {}).get("caption_style", "")
+    )
+    env["MD2DOC_TABLE_STYLE"] = str(
+        mapping_config.get("blocks", {}).get("table", {}).get("style", "")
+    )
+    env["MD2DOC_TABLE_CAPTION_STYLE"] = str(
+        mapping_config.get("blocks", {}).get("table", {}).get("caption_style", "")
+    )
     env["MD2DOC_INLINE_CODE_STYLE"] = str(
         mapping_config.get("inline", {}).get("code", {}).get("style", "")
     )

@@ -9,6 +9,35 @@ MERMAID_BLOCK = re.compile(r"```mermaid\r?\n(.*?)\r?\n```", re.DOTALL)
 DECORATIVE_SYMBOLS = ["🔴", "✅", "⭐"]
 
 
+def strip_manual_toc(markdown_text: str) -> str:
+    lines = markdown_text.splitlines()
+    result: list[str] = []
+    i = 0
+
+    while i < len(lines):
+        line = lines[i]
+        if line.strip().startswith("#"):
+            heading_text = line.lstrip("#").strip()
+            if heading_text == "目录":
+                i += 1
+                while i < len(lines):
+                    current = lines[i]
+                    stripped = current.strip()
+                    if stripped.startswith("#"):
+                        break
+                    if stripped == "" or stripped.startswith("- ") or stripped.startswith("* ") or stripped.startswith("["):
+                        i += 1
+                        continue
+                    break
+                continue
+
+        result.append(line)
+        i += 1
+
+    cleaned = "\n".join(result).strip()
+    return cleaned + "\n"
+
+
 def build_mermaid_command(
     mmdc_path: Path,
     input_path: Path,
