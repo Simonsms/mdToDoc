@@ -4,6 +4,7 @@ from src.md_to_doc.cli import build_parser
 from src.md_to_doc.environment import (
     check_pandoc,
     local_pandoc_candidates,
+    project_root,
     resolve_tool_path,
     run_checks,
 )
@@ -21,6 +22,11 @@ from src.md_to_doc.reporter import (
     format_exception_message,
     format_report_item,
 )
+from src.md_to_doc.paths import (
+    build_cli_config_path,
+    build_cli_filter_path,
+    build_cli_temp_root,
+)
 from src.md_to_doc.scanner import scan_inputs
 from src.md_to_doc.word_postprocess import (
     build_post_process_options,
@@ -29,9 +35,10 @@ from src.md_to_doc.word_postprocess import (
 
 
 def _handle_check(args) -> int:
+    root = project_root()
     results = run_checks(
         template_path=Path(args.template) if args.template else None,
-        config_path=Path(args.config) if args.config else None,
+        config_path=_resolve_config_path(args.config, root),
     )
     has_required_failure = False
     for result in results:
@@ -62,12 +69,26 @@ def _validate_output_target(tasks, output_target: Path) -> None:
         raise ValueError("cannot use a single .docx output path for multiple inputs")
 
 
+def _resolve_config_path(config: str | None, root: Path | None = None) -> Path:
+    return build_cli_config_path(config, root or project_root())
+
+
+def _resolve_filter_path(root: Path | None = None) -> Path:
+    return build_cli_filter_path(root or project_root())
+
+
+def _resolve_temp_root(temp_dir: str | None) -> Path | None:
+    return build_cli_temp_root(temp_dir)
+
+
 def _handle_convert(args) -> int:
+    root = project_root()
     input_path = Path(args.input)
     template_path = Path(args.template)
     output_target = Path(args.output)
-    config_path = Path(args.config)
-    filter_path = Path("filters/md_to_docx.lua")
+    config_path = _resolve_config_path(args.config, root)
+    filter_path = _resolve_filter_path(root)
+    temp_root = _resolve_temp_root(args.temp_dir)
 
     if not template_path.exists():
         print(
@@ -114,7 +135,7 @@ def _handle_convert(args) -> int:
         mapping_config.get("post_process", {})
     )
 
-    tasks = scan_inputs(input_path, recursive=args.recursive)
+    tasks = scan_inputs(input_path, recursive=args.recursive, temp_root=temp_root)
     try:
         _validate_output_target(tasks, output_target)
     except ValueError as error:

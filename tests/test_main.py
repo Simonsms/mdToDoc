@@ -1,7 +1,14 @@
 from pathlib import Path
 
-from main import _build_output_path, _ensure_output_directory, _validate_output_target
+from main import (
+    _build_output_path,
+    _ensure_output_directory,
+    _resolve_config_path,
+    _resolve_filter_path,
+    _validate_output_target,
+)
 from src.md_to_doc.models import ConversionTask
+from src.md_to_doc.environment import project_root
 
 
 def test_build_output_path_returns_file_path_when_output_is_docx(tmp_path: Path):
@@ -55,3 +62,21 @@ def test_validate_output_target_rejects_multiple_inputs_for_single_docx(
         assert "single .docx output path" in str(error)
     else:
         assert False, "expected ValueError for multiple inputs to one docx output"
+
+
+def test_resolve_config_path_uses_project_mapping_when_missing():
+    resolved = _resolve_config_path(None)
+
+    assert resolved == project_root() / "config" / "mapping.yaml"
+
+
+def test_resolve_config_path_preserves_explicit_relative_path():
+    resolved = _resolve_config_path("custom/config.yaml")
+
+    assert resolved == Path("custom/config.yaml")
+
+
+def test_resolve_filter_path_uses_project_root():
+    resolved = _resolve_filter_path()
+
+    assert resolved == project_root() / "filters" / "md_to_docx.lua"

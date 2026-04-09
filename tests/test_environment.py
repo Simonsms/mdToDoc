@@ -53,6 +53,7 @@ def test_convert_parser_accepts_input_template_and_output_arguments():
     assert args.input == "in.md"
     assert args.template == "template.docx"
     assert args.output == "out"
+    assert args.config is None
 
 
 def test_check_template_reports_missing_file(tmp_path: Path):

@@ -9,7 +9,7 @@ def build_parser() -> ArgumentParser:
     convert_parser.add_argument("--input", required=True)
     convert_parser.add_argument("--template", required=True)
     convert_parser.add_argument("--output", required=True)
-    convert_parser.add_argument("--config", default="config/mapping.yaml")
+    convert_parser.add_argument("--config")
     convert_parser.add_argument("--temp-dir")
     convert_parser.add_argument("--recursive", action="store_true")
     convert_parser.add_argument("--keep-intermediate", action="store_true")
