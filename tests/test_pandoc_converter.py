@@ -30,10 +30,12 @@ def test_build_pandoc_command_adds_toc_when_enabled(tmp_path: Path):
         output_path=tmp_path / "demo.docx",
         template_path=tmp_path / "template.docx",
         filter_path=tmp_path / "filter.lua",
-        document_options={"generate_toc": True},
+        document_options={"generate_toc": True, "toc_title": "目录"},
     )
 
     assert "--toc" in command
+    assert "-M" in command
+    assert "toc-title=目录" in command
 
 
 def test_load_mapping_config_reads_yaml_file(tmp_path: Path):

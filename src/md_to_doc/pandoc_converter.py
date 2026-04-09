@@ -114,6 +114,9 @@ def build_pandoc_command(
     ]
     if document_options and document_options.get("generate_toc"):
         command.append("--toc")
+        toc_title = str(document_options.get("toc_title", "目录"))
+        if toc_title:
+            command.extend(["-M", f"toc-title={toc_title}"])
     return command
 
 
