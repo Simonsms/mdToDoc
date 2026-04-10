@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QGridLayout, QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
-from ..services.check_service import CHECK_LABELS, CheckService
+from ..services.check_service import CheckService
 from ..widgets.page_header import PageHeader
 from ..widgets.status_card import StatusCard
 
@@ -23,10 +23,10 @@ class EnvironmentPage(QWidget):
         self._header.action_button.clicked.connect(self._run_check)
 
         cards_layout = QGridLayout()
-        initial_items = self._check_service.get_initial_items()
-        for index, item in enumerate(initial_items):
+        initial_view = self._check_service.get_initial_view_model()
+        for index, item in enumerate(initial_view.items):
             card = StatusCard(
-                title=CHECK_LABELS.get(item.key, item.key),
+                title=item.title,
                 status=item.status,
                 detail=item.detail,
                 parent=self,
@@ -53,8 +53,8 @@ class EnvironmentPage(QWidget):
         layout.addWidget(self._log_text)
 
     def _run_check(self) -> None:
-        result = self._check_service.run_check()
         self._log_text.clear()
+        result = self._check_service.run_check()
         for item in result.items:
             card = self._cards.get(item.key)
             if card is None:

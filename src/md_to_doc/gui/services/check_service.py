@@ -26,27 +26,47 @@ class CheckItemViewModel:
 
 
 @dataclass(slots=True)
+class CheckStaticItemViewModel:
+    key: str
+    title: str
+    status: str
+    detail: str
+
+
+@dataclass(slots=True)
+class CheckInitialViewModel:
+    items: list[CheckStaticItemViewModel]
+
+
+@dataclass(slots=True)
 class CheckResultViewModel:
     items: list[CheckItemViewModel]
     diagnostics: str
     logs: list[str]
 
 
-def parse_check_line(line: str) -> CheckItemViewModel:
+def _parse_check_line(line: str) -> CheckItemViewModel:
     key, rest = line.split(":", maxsplit=1)
     status = "success" if "OK -" in rest else "failed"
     return CheckItemViewModel(key=key.strip(), status=status, detail=rest.strip())
 
 
 class CheckService:
-    def get_initial_items(self) -> list[CheckItemViewModel]:
-        return [
-            CheckItemViewModel(key=key, status="pending", detail="等待执行环境检查")
-            for key in CHECK_LABELS
-        ]
+    def get_initial_view_model(self) -> CheckInitialViewModel:
+        return CheckInitialViewModel(
+            items=[
+                CheckStaticItemViewModel(
+                    key=key,
+                    title=title,
+                    status="pending",
+                    detail="等待执行环境检查",
+                )
+                for key, title in CHECK_LABELS.items()
+            ]
+        )
 
     def run_check(self) -> CheckResultViewModel:
-        items = [parse_check_line(line) for line in STATIC_CHECK_LINES]
+        items = [_parse_check_line(line) for line in STATIC_CHECK_LINES]
         diagnostics_lines = [f"{CHECK_LABELS.get(item.key, item.key)}: {item.detail}" for item in items]
         logs = [f"[CHECK] {line}" for line in STATIC_CHECK_LINES]
         return CheckResultViewModel(

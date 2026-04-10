@@ -2,21 +2,46 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QPushButton
 
 from src.md_to_doc.gui.pages.environment_page import EnvironmentPage
-from src.md_to_doc.gui.services.check_service import CheckItemViewModel, CheckResultViewModel
+from src.md_to_doc.gui.services.check_service import (
+    CheckInitialViewModel,
+    CheckItemViewModel,
+    CheckResultViewModel,
+    CheckStaticItemViewModel,
+)
 from src.md_to_doc.gui.widgets.status_card import StatusCard
 
 
 class FakeCheckService:
-    def get_initial_items(self) -> list[CheckItemViewModel]:
-        return [
-            CheckItemViewModel(key="pandoc", status="pending", detail="等待执行环境检查"),
-            CheckItemViewModel(key="python", status="pending", detail="等待执行环境检查"),
-            CheckItemViewModel(key="word", status="pending", detail="等待执行环境检查"),
-            CheckItemViewModel(key="vsto", status="pending", detail="等待执行环境检查"),
-            CheckItemViewModel(key="template", status="pending", detail="等待执行环境检查"),
-        ]
+    def __init__(self) -> None:
+        self._read_log_text = lambda: ""
+        self.log_before_run: str | None = None
+
+    def bind_log_reader(self, reader):
+        self._read_log_text = reader
+
+    def get_initial_view_model(self) -> CheckInitialViewModel:
+        return CheckInitialViewModel(
+            items=[
+                CheckStaticItemViewModel(
+                    key="pandoc", title="Pandoc", status="pending", detail="等待执行环境检查"
+                ),
+                CheckStaticItemViewModel(
+                    key="python", title="Python 运行时", status="pending", detail="等待执行环境检查"
+                ),
+                CheckStaticItemViewModel(
+                    key="word", title="Microsoft Word", status="pending", detail="等待执行环境检查"
+                ),
+                CheckStaticItemViewModel(
+                    key="vsto", title="VSTO 组件", status="pending", detail="等待执行环境检查"
+                ),
+                CheckStaticItemViewModel(
+                    key="template", title="模板目录", status="pending", detail="等待执行环境检查"
+                ),
+            ]
+        )
 
     def run_check(self) -> CheckResultViewModel:
+        self.log_before_run = self._read_log_text()
         return CheckResultViewModel(
             items=[
                 CheckItemViewModel(
@@ -41,8 +66,10 @@ class FakeCheckService:
 
 
 def test_environment_page_runs_check_and_replaces_log_output(qtbot):
-    page = EnvironmentPage(check_service=FakeCheckService())
+    check_service = FakeCheckService()
+    page = EnvironmentPage(check_service=check_service)
     qtbot.addWidget(page)
+    check_service.bind_log_reader(lambda: page.find_log_text().toPlainText())
 
     button = page.findChild(QPushButton, "run_check_button")
     assert button is not None
@@ -52,9 +79,12 @@ def test_environment_page_runs_check_and_replaces_log_output(qtbot):
     assert len(cards) == 5
     assert any(card.status_text() == "状态: 待检查" for card in cards)
 
+    page.find_log_text().setPlainText("outdated log line")
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
+    assert check_service.log_before_run == ""
     first_log_text = page.find_log_text().toPlainText()
     assert "[CHECK]" in first_log_text
+    assert "outdated log line" not in first_log_text
     assert any(card.status_text() != "状态: 待检查" for card in cards)
 
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
