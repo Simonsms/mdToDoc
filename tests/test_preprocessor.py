@@ -5,6 +5,7 @@ from src.md_to_doc.preprocessor import (
     apply_heading_numbering,
     build_mermaid_command,
     clean_special_symbols,
+    extract_document_topic,
     render_mermaid_diagram,
     replace_mermaid_blocks,
     strip_horizontal_rules,
@@ -30,6 +31,28 @@ def test_strip_generated_symbols_removes_decorative_characters():
     cleaned = strip_generated_symbols("状态 🔴 高危")
 
     assert "🔴" not in cleaned
+
+
+def test_extract_document_topic_prefers_first_h1():
+    markdown = """# 表单引擎性能问题诊断与整改方案
+
+## 一、问题概览
+"""
+
+    topic = extract_document_topic(markdown, fallback_name="demo")
+
+    assert topic == "表单引擎性能问题诊断与整改方案"
+
+
+def test_extract_document_topic_falls_back_to_file_name_when_h1_missing():
+    markdown = """## 一、问题概览
+
+正文
+"""
+
+    topic = extract_document_topic(markdown, fallback_name="表单引擎性能问题诊断与整改方案")
+
+    assert topic == "表单引擎性能问题诊断与整改方案"
 
 
 def test_build_mermaid_command_contains_input_and_output_paths(tmp_path: Path):

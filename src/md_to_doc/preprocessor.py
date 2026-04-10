@@ -303,3 +303,16 @@ def strip_generated_symbols(text: str) -> str:
     for symbol in DECORATIVE_SYMBOLS:
         text = text.replace(symbol, "")
     return text.strip()
+
+
+def extract_document_topic(markdown_text: str, fallback_name: str) -> str:
+    for line in markdown_text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        match = re.match(r"^#\s+(.*)$", stripped)
+        if match is not None:
+            topic = match.group(1).strip()
+            if topic:
+                return topic
+    return fallback_name.strip()

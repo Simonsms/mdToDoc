@@ -38,6 +38,24 @@ def test_build_pandoc_command_adds_toc_when_enabled(tmp_path: Path):
     assert "toc-title=目录" in command
 
 
+def test_build_pandoc_command_uses_document_topic_as_toc_title(tmp_path: Path):
+    command = build_pandoc_command(
+        pandoc_path=tmp_path / "pandoc.exe",
+        source_path=tmp_path / "demo.md",
+        output_path=tmp_path / "demo.docx",
+        template_path=tmp_path / "template.docx",
+        filter_path=tmp_path / "filter.lua",
+        document_options={
+            "generate_toc": True,
+            "toc_title_mode": "document_topic",
+        },
+        toc_title="表单引擎性能问题诊断与整改方案",
+    )
+
+    assert "--toc" in command
+    assert "toc-title=表单引擎性能问题诊断与整改方案" in command
+
+
 def test_load_mapping_config_reads_yaml_file(tmp_path: Path):
     config_path = tmp_path / "mapping.yaml"
     config_path.write_text(

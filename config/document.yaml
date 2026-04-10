@@ -1,6 +1,6 @@
 document:
   allow_special_symbols: false
   generate_toc: true
-  toc_title: "目录"
+  toc_title_mode: "document_topic"
   replace_manual_toc: true
   use_first_h1_as_title: true

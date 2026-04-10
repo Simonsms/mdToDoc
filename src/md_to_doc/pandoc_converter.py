@@ -101,6 +101,7 @@ def build_pandoc_command(
     template_path: Path,
     filter_path: Path,
     document_options: dict[str, Any] | None = None,
+    toc_title: str | None = None,
 ) -> list[str]:
     command = [
         str(pandoc_path),
@@ -114,9 +115,11 @@ def build_pandoc_command(
     ]
     if document_options and document_options.get("generate_toc"):
         command.append("--toc")
-        toc_title = str(document_options.get("toc_title", "目录"))
-        if toc_title:
-            command.extend(["-M", f"toc-title={toc_title}"])
+        resolved_toc_title = toc_title
+        if resolved_toc_title is None:
+            resolved_toc_title = str(document_options.get("toc_title", "目录"))
+        if resolved_toc_title:
+            command.extend(["-M", f"toc-title={resolved_toc_title}"])
     return command
 
 

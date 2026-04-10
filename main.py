@@ -13,6 +13,7 @@ from src.md_to_doc.pandoc_converter import build_pandoc_env, load_mapping_config
 from src.md_to_doc.preprocessor import (
     apply_heading_numbering,
     clean_special_symbols,
+    extract_document_topic,
     replace_mermaid_blocks_with_assets,
     strip_horizontal_rules,
     strip_manual_toc,
@@ -87,6 +88,19 @@ def _resolve_special_symbols(mapping_config: dict) -> list[str]:
         .get("text_cleanup", {})
         .get("remove_symbols", [])
     )
+
+
+def _resolve_toc_title(
+    markdown_text: str,
+    source_path: Path,
+    mapping_config: dict,
+) -> str | None:
+    document_options = mapping_config.get("document", {})
+    if document_options.get("toc_title_mode") == "document_topic":
+        return extract_document_topic(markdown_text, fallback_name=source_path.stem)
+    if "toc_title" in document_options:
+        return str(document_options.get("toc_title") or "")
+    return None
 
 
 def _cleanup_intermediate_files(
@@ -216,6 +230,11 @@ def _handle_convert(args) -> int:
             template_path=template_path,
             filter_path=filter_path,
             document_options=mapping_config.get("document", {}),
+            toc_title=_resolve_toc_title(
+                preprocessed_markdown,
+                task.source_path,
+                mapping_config,
+            ),
         )
         try:
             run_pandoc(command, extra_env=pandoc_env)

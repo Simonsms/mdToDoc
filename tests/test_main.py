@@ -6,6 +6,7 @@ from main import (
     _ensure_output_directory,
     _resolve_config_path,
     _resolve_filter_path,
+    _resolve_toc_title,
     _validate_output_target,
 )
 from src.md_to_doc.models import ConversionTask
@@ -79,6 +80,30 @@ def test_resolve_filter_path_uses_project_root():
     resolved = _resolve_filter_path()
 
     assert resolved == project_root() / "filters" / "md_to_docx.lua"
+
+
+def test_resolve_toc_title_uses_document_topic_when_enabled(tmp_path: Path):
+    markdown = "# 表单引擎性能问题诊断与整改方案\n\n## 一、问题概览\n"
+
+    toc_title = _resolve_toc_title(
+        markdown,
+        tmp_path / "demo.md",
+        {"document": {"toc_title_mode": "document_topic"}},
+    )
+
+    assert toc_title == "表单引擎性能问题诊断与整改方案"
+
+
+def test_resolve_toc_title_falls_back_to_file_name_when_h1_missing(tmp_path: Path):
+    markdown = "## 一、问题概览\n"
+
+    toc_title = _resolve_toc_title(
+        markdown,
+        tmp_path / "表单引擎性能问题诊断与整改方案.md",
+        {"document": {"toc_title_mode": "document_topic"}},
+    )
+
+    assert toc_title == "表单引擎性能问题诊断与整改方案"
 
 
 def test_cleanup_intermediate_files_removes_generated_assets(tmp_path: Path):
