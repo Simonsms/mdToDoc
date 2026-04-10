@@ -9,7 +9,6 @@ class MainWindow(QMainWindow):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self._navigation = NavigationSidebar()
-        self._navigation.addItems(NavigationSidebar.ITEMS)
 
         shell = QWidget(self)
         layout = QHBoxLayout(shell)
