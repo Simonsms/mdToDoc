@@ -45,7 +45,7 @@ class CheckService:
             for key in CHECK_LABELS
         ]
 
-    def run_static_check(self) -> CheckResultViewModel:
+    def run_check(self) -> CheckResultViewModel:
         items = [parse_check_line(line) for line in STATIC_CHECK_LINES]
         diagnostics_lines = [f"{CHECK_LABELS.get(item.key, item.key)}: {item.detail}" for item in items]
         logs = [f"[CHECK] {line}" for line in STATIC_CHECK_LINES]

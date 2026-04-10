@@ -27,6 +27,9 @@ class StatusCard(QFrame):
         self._status_label.setText(self._status_text(status))
         self._detail_label.setText(detail)
 
+    def status_text(self) -> str:
+        return self._status_label.text()
+
     @staticmethod
     def _status_text(status: str) -> str:
         if status == "success":

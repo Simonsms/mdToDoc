@@ -19,6 +19,7 @@ class EnvironmentPage(QWidget):
             button_text="执行环境检查",
             parent=self,
         )
+        self._header.action_button.setObjectName("run_check_button")
         self._header.action_button.clicked.connect(self._run_check)
 
         cards_layout = QGridLayout()
@@ -34,10 +35,12 @@ class EnvironmentPage(QWidget):
             cards_layout.addWidget(card, index // 2, index % 2)
 
         self._diagnostic_text = QPlainTextEdit(self)
+        self._diagnostic_text.setObjectName("diagnostic_text")
         self._diagnostic_text.setReadOnly(True)
         self._diagnostic_text.setPlaceholderText("诊断详情将在检查后显示。")
 
         self._log_text = QPlainTextEdit(self)
+        self._log_text.setObjectName("check_log_text")
         self._log_text.setReadOnly(True)
         self._log_text.setPlaceholderText("检查日志输出。")
 
@@ -50,7 +53,8 @@ class EnvironmentPage(QWidget):
         layout.addWidget(self._log_text)
 
     def _run_check(self) -> None:
-        result = self._check_service.run_static_check()
+        result = self._check_service.run_check()
+        self._log_text.clear()
         for item in result.items:
             card = self._cards.get(item.key)
             if card is None:
@@ -60,3 +64,6 @@ class EnvironmentPage(QWidget):
         self._diagnostic_text.setPlainText(result.diagnostics)
         for line in result.logs:
             self._log_text.appendPlainText(line)
+
+    def find_log_text(self) -> QPlainTextEdit:
+        return self._log_text
