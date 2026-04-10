@@ -1,0 +1,7 @@
+from src.md_to_doc.gui.services.log_parser import parse_log_line
+
+
+def test_parse_log_line_marks_error_lines():
+    entry = parse_log_line("demo.md | pandoc | fail | template not found")
+    assert entry.level == "error"
+    assert "template not found" in entry.message
