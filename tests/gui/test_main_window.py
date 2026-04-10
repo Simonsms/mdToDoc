@@ -1,4 +1,5 @@
 import pytest
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication
 
 import src.md_to_doc.gui.app as app_module
@@ -59,8 +60,16 @@ def test_main_window_shows_expected_navigation_items(qtbot):
     assert isinstance(status_bar, AppStatusBar)
     assert window.centralWidget() is not None
 
-    labels = navigation.labels()
-    assert labels == [
+    expected_items = [
+        ("env_check", "环境检查"),
+        ("workspace", "转换工作台"),
+        ("batch_progress", "批量进度"),
+        ("history", "历史记录"),
+        ("settings", "设置"),
+        ("help", "帮助"),
+    ]
+    assert navigation.items() == expected_items
+    assert navigation.labels() == [
         "环境检查",
         "转换工作台",
         "批量进度",
@@ -71,11 +80,13 @@ def test_main_window_shows_expected_navigation_items(qtbot):
     assert navigation.currentRow() == 0
     assert navigation.current_label() == "环境检查"
     assert navigation.current_key() == "env_check"
-    assert navigation.items() == [
-        ("env_check", "环境检查"),
-        ("workspace", "转换工作台"),
-        ("batch_progress", "批量进度"),
-        ("history", "历史记录"),
-        ("settings", "设置"),
-        ("help", "帮助"),
-    ]
+
+    navigation.setCurrentRow(2)
+    assert navigation.current_key() == "batch_progress"
+    assert navigation.current_label() == "批量进度"
+
+    second_item = navigation.item(1)
+    second_item.setText("转换工作台-临时")
+    second_item.setData(Qt.ItemDataRole.UserRole, "workspace_temp")
+    assert navigation.labels()[1] == "转换工作台-临时"
+    assert navigation.items()[1] == ("workspace_temp", "转换工作台-临时")
