@@ -17,3 +17,9 @@ def test_parse_log_line_defaults_to_info():
     entry = parse_log_line("demo.md | pandoc | running")
     assert entry.level == "info"
     assert "running" in entry.message
+
+
+def test_parse_log_line_does_not_misclassify_message_text():
+    entry = parse_log_line("demo.md | pandoc | running | previous error cleared")
+    assert entry.level == "info"
+    assert "previous error cleared" in entry.message
