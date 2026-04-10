@@ -5,3 +5,15 @@ def test_parse_log_line_marks_error_lines():
     entry = parse_log_line("demo.md | pandoc | fail | template not found")
     assert entry.level == "error"
     assert "template not found" in entry.message
+
+
+def test_parse_log_line_marks_success_lines():
+    entry = parse_log_line("demo.md | pandoc | ok | converted")
+    assert entry.level == "success"
+    assert "converted" in entry.message
+
+
+def test_parse_log_line_defaults_to_info():
+    entry = parse_log_line("demo.md | pandoc | running")
+    assert entry.level == "info"
+    assert "running" in entry.message
