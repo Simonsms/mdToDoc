@@ -69,7 +69,8 @@ def test_main_window_shows_expected_navigation_items(qtbot):
         "帮助",
     ]
     assert navigation.currentRow() == 0
-    assert navigation.currentLabel() == "环境检查"
+    assert navigation.current_label() == "环境检查"
+    assert navigation.current_key() == "env_check"
     assert navigation.items() == [
         ("env_check", "环境检查"),
         ("workspace", "转换工作台"),

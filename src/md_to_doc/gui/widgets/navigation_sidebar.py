@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QListWidget
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import QListWidget, QListWidgetItem
 
 
 class NavigationSidebar(QListWidget):
@@ -13,7 +14,10 @@ class NavigationSidebar(QListWidget):
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
-        self.addItems([label for _, label in self.ITEMS])
+        for key, label in self.ITEMS:
+            item = QListWidgetItem(label)
+            item.setData(Qt.ItemDataRole.UserRole, key)
+            self.addItem(item)
         if self.count() > 0:
             self.setCurrentRow(0)
 
@@ -23,6 +27,13 @@ class NavigationSidebar(QListWidget):
     def labels(self) -> list[str]:
         return [label for _, label in self.ITEMS]
 
-    def currentLabel(self) -> str:
+    def current_key(self) -> str:
+        current_item = self.currentItem()
+        if current_item is None:
+            return ""
+        key = current_item.data(Qt.ItemDataRole.UserRole)
+        return "" if key is None else str(key)
+
+    def current_label(self) -> str:
         current_item = self.currentItem()
         return "" if current_item is None else current_item.text()
