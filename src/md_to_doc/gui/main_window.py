@@ -18,6 +18,3 @@ class MainWindow(QMainWindow):
 
         self.setCentralWidget(shell)
         self.setStatusBar(AppStatusBar(self))
-
-    def navigation_labels(self) -> list[str]:
-        return [self._navigation.item(i).text() for i in range(self._navigation.count())]

@@ -4,6 +4,9 @@ from PySide6.QtWidgets import QApplication
 import src.md_to_doc.gui.app as app_module
 from src.md_to_doc.gui.app import build_application
 from src.md_to_doc.gui.main_window import MainWindow
+from src.md_to_doc.gui.pages.placeholder_page import PlaceholderPage
+from src.md_to_doc.gui.widgets.navigation_sidebar import NavigationSidebar
+from src.md_to_doc.gui.widgets.status_bar import AppStatusBar
 
 
 def test_build_application_returns_qapplication():
@@ -44,7 +47,17 @@ def test_build_application_raises_when_existing_instance_is_not_qapplication(
 def test_main_window_shows_expected_navigation_items(qtbot):
     window = MainWindow()
     qtbot.addWidget(window)
-    labels = window.navigation_labels()
+
+    navigation = window.findChild(NavigationSidebar)
+    placeholder = window.findChild(PlaceholderPage)
+    status_bar = window.statusBar()
+
+    assert navigation is not None
+    assert placeholder is not None
+    assert isinstance(status_bar, AppStatusBar)
+    assert not hasattr(window, "navigation_labels")
+
+    labels = [navigation.item(i).text() for i in range(navigation.count())]
     assert labels == [
         "环境检查",
         "转换工作台",
