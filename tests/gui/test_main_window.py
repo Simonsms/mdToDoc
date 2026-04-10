@@ -1,5 +1,5 @@
 import pytest
-from PySide6.QtWidgets import QApplication, QHBoxLayout
+from PySide6.QtWidgets import QApplication
 
 import src.md_to_doc.gui.app as app_module
 from src.md_to_doc.gui.app import build_application
@@ -48,23 +48,18 @@ def test_main_window_shows_expected_navigation_items(qtbot):
     window = MainWindow()
     qtbot.addWidget(window)
 
-    central = window.centralWidget()
-    assert central is not None
-
-    layout = central.layout()
-    assert isinstance(layout, QHBoxLayout)
-    assert layout.count() == 2
-
-    navigation = layout.itemAt(0).widget()
-    placeholder = layout.itemAt(1).widget()
+    navigation = window.findChild(NavigationSidebar)
+    placeholder = window.findChild(PlaceholderPage)
     status_bar = window.statusBar()
 
+    assert navigation is not None
     assert isinstance(navigation, NavigationSidebar)
+    assert placeholder is not None
     assert isinstance(placeholder, PlaceholderPage)
     assert isinstance(status_bar, AppStatusBar)
-    assert not hasattr(window, "navigation_labels")
+    assert window.centralWidget() is not None
 
-    labels = [navigation.item(i).text() for i in range(navigation.count())]
+    labels = navigation.labels()
     assert labels == [
         "环境检查",
         "转换工作台",
@@ -74,6 +69,12 @@ def test_main_window_shows_expected_navigation_items(qtbot):
         "帮助",
     ]
     assert navigation.currentRow() == 0
-    current_item = navigation.currentItem()
-    assert current_item is not None
-    assert current_item.text() == "环境检查"
+    assert navigation.currentLabel() == "环境检查"
+    assert navigation.items() == [
+        ("env_check", "环境检查"),
+        ("workspace", "转换工作台"),
+        ("batch_progress", "批量进度"),
+        ("history", "历史记录"),
+        ("settings", "设置"),
+        ("help", "帮助"),
+    ]
