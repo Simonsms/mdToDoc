@@ -1,6 +1,9 @@
+import pytest
+from types import SimpleNamespace
 from pathlib import Path
 
 from main import (
+    _handle_convert,
     _build_output_path,
     _cleanup_intermediate_files,
     _ensure_output_directory,
@@ -13,13 +16,84 @@ from src.md_to_doc.models import ConversionTask
 from src.md_to_doc.environment import project_root
 
 
+@pytest.fixture
+def mock_convert_dependencies(monkeypatch, tmp_path: Path):
+    def factory(tasks: list[ConversionTask]) -> None:
+        monkeypatch.setattr("main.project_root", lambda: tmp_path)
+        monkeypatch.setattr(
+            "main.check_pandoc",
+            lambda: SimpleNamespace(ok=True, detail="ok"),
+        )
+        monkeypatch.setattr(
+            "main.resolve_tool_path",
+            lambda *_args, **_kwargs: tmp_path / "pandoc.exe",
+        )
+        monkeypatch.setattr(
+            "main.load_mapping_config",
+            lambda _path: {"document": {}, "post_process": {}},
+        )
+        monkeypatch.setattr("main.build_pandoc_env", lambda _config: {})
+        monkeypatch.setattr("main.build_post_process_options", lambda _config: object())
+        monkeypatch.setattr("main.scan_inputs", lambda *_args, **_kwargs: tasks)
+        monkeypatch.setattr("main.clean_special_symbols", lambda text, **_kwargs: text)
+        monkeypatch.setattr("main.strip_horizontal_rules", lambda text: text)
+        monkeypatch.setattr("main.strip_manual_toc", lambda text: text)
+        monkeypatch.setattr("main.apply_heading_numbering", lambda text, **_kwargs: text)
+        monkeypatch.setattr(
+            "main.replace_mermaid_blocks_with_assets",
+            lambda markdown_text, _asset_dir: (markdown_text, []),
+        )
+        monkeypatch.setattr(
+            "main.build_pandoc_command",
+            lambda **kwargs: kwargs["output_path"],
+        )
+
+    return factory
+
+
+def _build_convert_args(
+    input_path: Path,
+    template_path: Path,
+    output_path: Path,
+):
+    return SimpleNamespace(
+        input=str(input_path),
+        template=str(template_path),
+        output=str(output_path),
+        config=None,
+        temp_dir=None,
+        recursive=True,
+        keep_intermediate=False,
+        disable_word_postprocess=False,
+    )
+
+
 def test_build_output_path_returns_file_path_when_output_is_docx(tmp_path: Path):
     source_path = tmp_path / "demo.md"
     output_target = tmp_path / "result.docx"
 
-    output_path = _build_output_path(source_path, output_target)
+    output_path = _build_output_path(
+        source_path,
+        output_target,
+        Path("demo.md"),
+    )
 
     assert output_path == output_target
+
+
+def test_build_output_path_preserves_relative_structure_for_directory_output(
+    tmp_path: Path,
+):
+    source_path = tmp_path / "docs" / "nested" / "demo.md"
+    output_target = tmp_path / "exports"
+
+    output_path = _build_output_path(
+        source_path,
+        output_target,
+        Path("nested") / "demo.md",
+    )
+
+    assert output_path == output_target / "nested" / "demo.docx"
 
 
 def test_ensure_output_directory_uses_parent_for_docx_output(tmp_path: Path):
@@ -49,10 +123,12 @@ def test_validate_output_target_rejects_multiple_inputs_for_single_docx(
         ConversionTask(
             source_path=tmp_path / "a.md",
             temp_dir=tmp_path / ".tmp",
+            relative_path=Path("a.md"),
         ),
         ConversionTask(
             source_path=tmp_path / "b.md",
             temp_dir=tmp_path / ".tmp",
+            relative_path=Path("b.md"),
         ),
     ]
 
@@ -120,3 +196,98 @@ def test_cleanup_intermediate_files_removes_generated_assets(tmp_path: Path):
     assert not temp_markdown_path.exists()
     assert not mmd_path.exists()
     assert not png_path.exists()
+
+
+def test_handle_convert_continues_after_task_failure_and_returns_one(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+    mock_convert_dependencies,
+):
+    input_root = tmp_path / "input"
+    output_root = tmp_path / "output"
+    template_path = tmp_path / "template.docx"
+    template_path.write_text("template", encoding="utf-8")
+
+    first_source = input_root / "a.md"
+    second_source = input_root / "nested" / "b.md"
+    first_source.parent.mkdir(parents=True)
+    second_source.parent.mkdir(parents=True)
+    first_source.write_text("# a", encoding="utf-8")
+    second_source.write_text("# b", encoding="utf-8")
+
+    tasks = [
+        ConversionTask(
+            source_path=first_source,
+            temp_dir=tmp_path / "temp" / "a",
+            relative_path=Path("a.md"),
+        ),
+        ConversionTask(
+            source_path=second_source,
+            temp_dir=tmp_path / "temp" / "nested" / "b",
+            relative_path=Path("nested") / "b.md",
+        ),
+    ]
+    pandoc_calls: list[Path] = []
+    post_process_calls: list[Path] = []
+
+    mock_convert_dependencies(tasks)
+
+    def fake_run_pandoc(command, extra_env):
+        pandoc_calls.append(command)
+        if command.name == "a.docx":
+            raise RuntimeError("pandoc failed for a")
+        command.write_text("docx", encoding="utf-8")
+
+    def fake_post_process(docx_path, _options):
+        post_process_calls.append(docx_path)
+
+    monkeypatch.setattr("main.run_pandoc", fake_run_pandoc)
+    monkeypatch.setattr("main.post_process_docx", fake_post_process)
+
+    exit_code = _handle_convert(_build_convert_args(input_root, template_path, output_root))
+    captured = capsys.readouterr()
+
+    assert exit_code == 1
+    assert pandoc_calls == [output_root / "a.docx", output_root / "nested" / "b.docx"]
+    assert post_process_calls == [output_root / "nested" / "b.docx"]
+    assert "a.md | pandoc | fail | pandoc failed for a" in captured.out
+    assert "b.md | convert | ok |" in captured.out
+    assert "summary | convert | fail | total=2, succeeded=1, failed=1" in captured.out
+
+
+def test_handle_convert_returns_zero_when_all_tasks_succeed(
+    tmp_path: Path,
+    monkeypatch,
+    capsys,
+    mock_convert_dependencies,
+):
+    input_root = tmp_path / "input"
+    output_root = tmp_path / "output"
+    template_path = tmp_path / "template.docx"
+    template_path.write_text("template", encoding="utf-8")
+
+    source_path = input_root / "demo.md"
+    source_path.parent.mkdir(parents=True)
+    source_path.write_text("# demo", encoding="utf-8")
+
+    tasks = [
+        ConversionTask(
+            source_path=source_path,
+            temp_dir=tmp_path / "temp" / "demo",
+            relative_path=Path("demo.md"),
+        )
+    ]
+
+    mock_convert_dependencies(tasks)
+    monkeypatch.setattr(
+        "main.run_pandoc",
+        lambda command, extra_env: command.write_text("docx", encoding="utf-8"),
+    )
+    monkeypatch.setattr("main.post_process_docx", lambda *_args, **_kwargs: None)
+
+    exit_code = _handle_convert(_build_convert_args(input_root, template_path, output_root))
+    captured = capsys.readouterr()
+
+    assert exit_code == 0
+    assert "summary | convert | ok | total=1, succeeded=1, failed=0" in captured.out

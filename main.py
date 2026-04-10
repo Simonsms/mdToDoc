@@ -24,8 +24,8 @@ from src.md_to_doc.reporter import (
     format_report_item,
 )
 from src.md_to_doc.paths import (
+    build_filter_path,
     build_cli_config_path,
-    build_cli_filter_path,
     build_cli_temp_root,
 )
 from src.md_to_doc.scanner import scan_inputs
@@ -50,10 +50,15 @@ def _handle_check(args) -> int:
     return 1 if has_required_failure else 0
 
 
-def _build_output_path(source_path: Path, output_target: Path) -> Path:
+def _build_output_path(
+    source_path: Path,
+    output_target: Path,
+    relative_path: Path | None = None,
+) -> Path:
     if output_target.suffix.lower() == ".docx":
         return output_target
-    return output_target / f"{source_path.stem}.docx"
+    target_relative_path = (relative_path or Path(source_path.name)).with_suffix(".docx")
+    return output_target / target_relative_path
 
 
 def _ensure_output_directory(output_target: Path) -> None:
@@ -75,7 +80,7 @@ def _resolve_config_path(config: str | None, root: Path | None = None) -> Path:
 
 
 def _resolve_filter_path(root: Path | None = None) -> Path:
-    return build_cli_filter_path(root or project_root())
+    return build_filter_path(root or project_root())
 
 
 def _resolve_temp_root(temp_dir: str | None) -> Path | None:
@@ -197,94 +202,106 @@ def _handle_convert(args) -> int:
         )
         return 1
     _ensure_output_directory(output_target)
+    success_count = 0
+    failure_count = 0
 
     for task in tasks:
         task.temp_dir.mkdir(parents=True, exist_ok=True)
         temp_markdown_path = task.temp_dir / f"{task.source_path.stem}.preprocessed.md"
-        markdown_text = task.source_path.read_text(encoding="utf-8")
-        markdown_text = clean_special_symbols(
-            markdown_text,
-            allow_special_symbols=bool(
-                mapping_config.get("document", {}).get("allow_special_symbols", False)
-            ),
-            configured_symbols=_resolve_special_symbols(mapping_config),
+        output_path = _build_output_path(
+            task.source_path,
+            output_target,
+            task.relative_path,
         )
-        markdown_text = strip_horizontal_rules(markdown_text)
-        if mapping_config.get("document", {}).get("replace_manual_toc"):
-            markdown_text = strip_manual_toc(markdown_text)
-        markdown_text = apply_heading_numbering(
-            markdown_text,
-            mode=str(mapping_config.get("document", {}).get("heading_numbering", "off")),
-        )
-        preprocessed_markdown, generated_assets = replace_mermaid_blocks_with_assets(
-            markdown_text,
-            task.temp_dir / "mermaid",
-        )
-        temp_markdown_path.write_text(preprocessed_markdown, encoding="utf-8")
+        generated_assets: list[Path] = []
+        current_stage = "convert"
 
-        output_path = _build_output_path(task.source_path, output_target)
-        command = build_pandoc_command(
-            pandoc_path=pandoc_path,
-            source_path=temp_markdown_path,
-            output_path=output_path,
-            template_path=template_path,
-            filter_path=filter_path,
-            document_options=mapping_config.get("document", {}),
-            toc_title=_resolve_toc_title(
-                preprocessed_markdown,
-                task.source_path,
-                mapping_config,
-            ),
-        )
         try:
+            markdown_text = task.source_path.read_text(encoding="utf-8")
+            markdown_text = clean_special_symbols(
+                markdown_text,
+                allow_special_symbols=bool(
+                    mapping_config.get("document", {}).get("allow_special_symbols", False)
+                ),
+                configured_symbols=_resolve_special_symbols(mapping_config),
+            )
+            markdown_text = strip_horizontal_rules(markdown_text)
+            if mapping_config.get("document", {}).get("replace_manual_toc"):
+                markdown_text = strip_manual_toc(markdown_text)
+            markdown_text = apply_heading_numbering(
+                markdown_text,
+                mode=str(mapping_config.get("document", {}).get("heading_numbering", "off")),
+            )
+            preprocessed_markdown, generated_assets = replace_mermaid_blocks_with_assets(
+                markdown_text,
+                task.temp_dir / "mermaid",
+            )
+            temp_markdown_path.write_text(preprocessed_markdown, encoding="utf-8")
+
+            _ensure_output_directory(output_path)
+            current_stage = "pandoc"
+            command = build_pandoc_command(
+                pandoc_path=pandoc_path,
+                source_path=temp_markdown_path,
+                output_path=output_path,
+                template_path=template_path,
+                filter_path=filter_path,
+                document_options=mapping_config.get("document", {}),
+                toc_title=_resolve_toc_title(
+                    preprocessed_markdown,
+                    task.source_path,
+                    mapping_config,
+                ),
+            )
             run_pandoc(command, extra_env=pandoc_env)
+
+            if not args.disable_word_postprocess:
+                current_stage = "word-postprocess"
+                post_process_docx(output_path, post_process_options)
         except Exception as error:
+            failure_count += 1
             print(
                 format_report_item(
                     ReportItem(
                         file_name=task.source_path.name,
-                        stage="pandoc",
+                        stage=current_stage,
                         status="fail",
                         message=format_exception_message(error),
                     )
                 )
             )
-            return 1
-
-        if not args.disable_word_postprocess:
-            try:
-                post_process_docx(output_path, post_process_options)
-            except Exception as error:
-                print(
-                    format_report_item(
-                        ReportItem(
-                            file_name=task.source_path.name,
-                            stage="word-postprocess",
-                            status="fail",
-                            message=format_exception_message(error),
-                        )
+        else:
+            success_count += 1
+            print(
+                format_report_item(
+                    ReportItem(
+                        file_name=task.source_path.name,
+                        stage="convert",
+                        status="ok",
+                        message=str(output_path),
                     )
                 )
-                return 1
+            )
+        finally:
+            _cleanup_intermediate_files(
+                temp_markdown_path,
+                generated_assets,
+                keep_intermediate=args.keep_intermediate,
+            )
 
-        _cleanup_intermediate_files(
-            temp_markdown_path,
-            generated_assets,
-            keep_intermediate=args.keep_intermediate,
-        )
-
-        print(
-            format_report_item(
-                ReportItem(
-                    file_name=task.source_path.name,
-                    stage="convert",
-                    status="ok",
-                    message=str(output_path),
-                )
+    print(
+        format_report_item(
+            ReportItem(
+                file_name="summary",
+                stage="convert",
+                status="ok" if failure_count == 0 else "fail",
+                message=(
+                    f"total={len(tasks)}, succeeded={success_count}, failed={failure_count}"
+                ),
             )
         )
-
-    return 0
+    )
+    return 1 if failure_count else 0
 
 
 def main() -> int:

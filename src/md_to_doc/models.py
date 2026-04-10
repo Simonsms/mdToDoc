@@ -6,3 +6,4 @@ from pathlib import Path
 class ConversionTask:
     source_path: Path
     temp_dir: Path
+    relative_path: Path
