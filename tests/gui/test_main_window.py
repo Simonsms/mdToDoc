@@ -1,5 +1,7 @@
+import pytest
 from PySide6.QtWidgets import QApplication
 
+import src.md_to_doc.gui.app as app_module
 from src.md_to_doc.gui.app import build_application
 
 
@@ -20,3 +22,19 @@ def test_build_application_reuses_pytest_qt_qapp_instance(qapp):
     app = build_application([])
     assert app is qapp
     assert app.applicationName() == "Markdown 转 Word 工具"
+
+
+def test_build_application_raises_when_existing_instance_is_not_qapplication(
+    monkeypatch,
+):
+    class FakeQApplication:
+        @staticmethod
+        def instance():
+            return object()
+
+    monkeypatch.setattr(app_module, "QApplication", FakeQApplication)
+
+    with pytest.raises(
+        RuntimeError, match="Existing Qt application instance is not QApplication"
+    ):
+        build_application([])
