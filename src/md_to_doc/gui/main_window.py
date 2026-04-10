@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QWidget
 
-from .pages.placeholder_page import PlaceholderPage
+from .pages.environment_page import EnvironmentPage
 from .widgets.navigation_sidebar import NavigationSidebar
 from .widgets.status_bar import AppStatusBar
 
@@ -9,7 +9,7 @@ class MainWindow(QMainWindow):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self._navigation = NavigationSidebar()
-        self._content_page = PlaceholderPage("功能建设中")
+        self._content_page = EnvironmentPage()
 
         shell = QWidget(self)
         layout = QHBoxLayout(shell)
