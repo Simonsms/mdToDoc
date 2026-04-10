@@ -3,6 +3,7 @@ from PySide6.QtWidgets import QApplication
 
 import src.md_to_doc.gui.app as app_module
 from src.md_to_doc.gui.app import build_application
+from src.md_to_doc.gui.main_window import MainWindow
 
 
 def test_build_application_returns_qapplication():
@@ -38,3 +39,17 @@ def test_build_application_raises_when_existing_instance_is_not_qapplication(
         RuntimeError, match="Existing Qt application instance is not QApplication"
     ):
         build_application([])
+
+
+def test_main_window_shows_expected_navigation_items(qtbot):
+    window = MainWindow()
+    qtbot.addWidget(window)
+    labels = window.navigation_labels()
+    assert labels == [
+        "环境检查",
+        "转换工作台",
+        "批量进度",
+        "历史记录",
+        "设置",
+        "帮助",
+    ]
