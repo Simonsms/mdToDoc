@@ -11,6 +11,12 @@ def parse_log_line(line: str) -> LogEntry:
             level = "error"
         elif status == "ok":
             level = "success"
+    elif len(segments) == 3:
+        status = segments[2]
+        if status == "fail":
+            level = "error"
+        elif status == "ok":
+            level = "success"
     elif "| fail |" in lowered or lowered.startswith("error"):
         level = "error"
     elif "| ok |" in lowered or lowered.startswith("success"):
