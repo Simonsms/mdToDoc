@@ -4,3 +4,9 @@ from src.md_to_doc.gui.app import build_application
 def test_build_application_returns_qapplication():
     app = build_application([])
     assert app.applicationName() == "Markdown 转 Word 工具"
+
+
+def test_build_application_reuses_existing_qapplication_instance():
+    first_app = build_application([])
+    second_app = build_application([])
+    assert second_app is first_app
