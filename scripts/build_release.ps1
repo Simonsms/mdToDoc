@@ -67,7 +67,7 @@ if (Test-Path $pandocDir) {
     $guiArgs += @("--add-data", "$pandocDir;tools\pandoc")
 }
 
-$guiArgs += (Join-Path $repoRoot "src\md_to_doc\gui\app.py")
+$guiArgs += (Join-Path $repoRoot "gui_main.py")
 
 & $python @guiArgs
 
