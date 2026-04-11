@@ -14,6 +14,7 @@ $buildDir = Join-Path $repoRoot "build"
 $distDir = Join-Path $repoRoot "dist"
 $cliExe = Join-Path $distDir "mdToDoc-cli.exe"
 $guiDistDir = Join-Path $distDir "mdToDoc"
+$portableToolsDir = Join-Path $buildDir "portable-tools"
 
 Write-Host "Using Python: $python"
 & $python -m pip install --upgrade pip
@@ -24,6 +25,16 @@ if (Test-Path $buildDir) {
 }
 if (Test-Path $distDir) {
     Remove-Item -LiteralPath $distDir -Recurse -Force
+}
+
+$portableMermaidDir = Join-Path $portableToolsDir "mermaid-cli"
+$mermaidNodeModulesDir = Join-Path $repoRoot "node_modules"
+$mermaidBin = Join-Path $mermaidNodeModulesDir ".bin\mmdc.cmd"
+if (Test-Path $mermaidBin) {
+    New-Item -ItemType Directory -Path $portableMermaidDir -Force | Out-Null
+    Copy-Item -LiteralPath $mermaidNodeModulesDir -Destination $portableMermaidDir -Recurse -Force
+    $nodeBinary = (Get-Command node).Source
+    Copy-Item -LiteralPath $nodeBinary -Destination (Join-Path $portableMermaidDir "node_modules\.bin\node.exe") -Force
 }
 
 $cliArgs = @(
@@ -49,7 +60,7 @@ if (Test-Path $pandocDir) {
     $cliArgs += @("--add-data", "$pandocDir;tools\pandoc")
 }
 
-$mermaidDir = Join-Path $repoRoot "tools\mermaid-cli"
+$mermaidDir = $portableMermaidDir
 if (Test-Path $mermaidDir) {
     $cliArgs += @("--add-data", "$mermaidDir;tools\mermaid-cli")
 }
