@@ -35,6 +35,10 @@ from src.md_to_doc.word_postprocess import (
 )
 
 
+def _emit_cli_line(message: str) -> None:
+    print(message, flush=True)
+
+
 def _handle_check(args) -> int:
     root = project_root()
     results = run_checks(
@@ -44,7 +48,7 @@ def _handle_check(args) -> int:
     has_required_failure = False
     for result in results:
         status = "OK" if result.ok else "FAIL"
-        print(f"{result.name}: {status} - {result.detail}")
+        _emit_cli_line(f"{result.name}: {status} - {result.detail}")
         if result.required and not result.ok:
             has_required_failure = True
     return 1 if has_required_failure else 0
@@ -142,7 +146,7 @@ def _handle_convert(args) -> int:
     temp_root = _resolve_temp_root(args.temp_dir)
 
     if not template_path.exists():
-        print(
+        _emit_cli_line(
             format_report_item(
                 ReportItem(
                     file_name=input_path.name,
@@ -156,7 +160,7 @@ def _handle_convert(args) -> int:
 
     pandoc_check = check_pandoc()
     if not pandoc_check.ok:
-        print(
+        _emit_cli_line(
             format_report_item(
                 ReportItem(
                     file_name=input_path.name,
@@ -169,7 +173,7 @@ def _handle_convert(args) -> int:
         return 1
     pandoc_path = resolve_tool_path("pandoc", local_pandoc_candidates())
     if pandoc_path is None:
-        print(
+        _emit_cli_line(
             format_report_item(
                 ReportItem(
                     file_name=input_path.name,
@@ -190,7 +194,7 @@ def _handle_convert(args) -> int:
     try:
         _validate_output_target(tasks, output_target)
     except ValueError as error:
-        print(
+        _emit_cli_line(
             format_report_item(
                 ReportItem(
                     file_name=input_path.name,
@@ -259,7 +263,7 @@ def _handle_convert(args) -> int:
                 post_process_docx(output_path, post_process_options)
         except Exception as error:
             failure_count += 1
-            print(
+            _emit_cli_line(
                 format_report_item(
                     ReportItem(
                         file_name=task.source_path.name,
@@ -271,7 +275,7 @@ def _handle_convert(args) -> int:
             )
         else:
             success_count += 1
-            print(
+            _emit_cli_line(
                 format_report_item(
                     ReportItem(
                         file_name=task.source_path.name,
@@ -288,7 +292,7 @@ def _handle_convert(args) -> int:
                 keep_intermediate=args.keep_intermediate,
             )
 
-    print(
+    _emit_cli_line(
         format_report_item(
             ReportItem(
                 file_name="summary",

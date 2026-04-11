@@ -6,6 +6,7 @@ from main import (
     _handle_convert,
     _build_output_path,
     _cleanup_intermediate_files,
+    _emit_cli_line,
     _ensure_output_directory,
     _resolve_config_path,
     _resolve_filter_path,
@@ -194,6 +195,23 @@ def test_cleanup_intermediate_files_removes_generated_assets(tmp_path: Path):
     assert not temp_markdown_path.exists()
     assert not mmd_path.exists()
     assert not png_path.exists()
+
+
+def test_emit_cli_line_forces_flush(monkeypatch):
+    captured = {}
+
+    def fake_print(message, *, flush):
+        captured["message"] = message
+        captured["flush"] = flush
+
+    monkeypatch.setattr("builtins.print", fake_print)
+
+    _emit_cli_line("summary | convert | ok | total=1, succeeded=1, failed=0")
+
+    assert captured == {
+        "message": "summary | convert | ok | total=1, succeeded=1, failed=0",
+        "flush": True,
+    }
 
 
 def test_handle_convert_continues_after_task_failure_and_returns_one(
