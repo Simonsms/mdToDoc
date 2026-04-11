@@ -306,4 +306,8 @@ def test_handle_convert_returns_zero_when_all_tasks_succeed(
     captured = capsys.readouterr()
 
     assert exit_code == 0
+    assert "demo.md | convert | running | 开始处理" in captured.out
+    assert captured.out.index("demo.md | convert | running | 开始处理") < captured.out.index(
+        "demo.md | convert | ok |"
+    )
     assert "summary | convert | ok | total=1, succeeded=1, failed=0" in captured.out

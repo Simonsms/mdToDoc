@@ -13,6 +13,12 @@ def test_parse_conversion_line_marks_successful_file():
     assert item.status == "success"
 
 
+def test_parse_conversion_line_marks_running_file():
+    item = parse_conversion_line("demo.md | convert | running | 开始处理")
+    assert item.file_name == "demo.md"
+    assert item.status == "running"
+
+
 class FakeProcessRunner:
     def __init__(self, result: ProcessRunResult) -> None:
         self._result = result
@@ -30,6 +36,7 @@ class FakeStreamingProcessRunner:
 
     def start(self, request, on_stdout_line, on_stderr_line, on_finished):
         self.requests.append(request)
+        on_stdout_line("demo.md | convert | running | 开始处理")
         on_stdout_line("demo.md | convert | ok | E:\\out\\demo.docx")
         on_stdout_line("raw info line")
         on_stderr_line("stderr line")
@@ -123,13 +130,15 @@ def test_conversion_service_streams_logs_updates_and_finished_result(tmp_path):
     ]
     assert runner.requests[0].command[3] == "convert"
     assert seen_logs == [
+        "demo.md | convert | running | 开始处理",
         "demo.md | convert | ok | E:\\out\\demo.docx",
         "raw info line",
         "stderr line",
     ]
-    assert len(seen_updates) == 1
+    assert len(seen_updates) == 2
+    assert seen_updates[0].status == "running"
     assert seen_updates[0].file_name == "demo.md"
-    assert seen_updates[0].status == "success"
+    assert seen_updates[1].status == "success"
     assert len(captured_result) == 1
     assert isinstance(captured_result[0], ConversionRunResult)
     assert captured_result[0].exit_code == 0

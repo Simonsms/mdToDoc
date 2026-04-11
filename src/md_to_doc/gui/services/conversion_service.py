@@ -27,7 +27,15 @@ def parse_conversion_line(line: str) -> FileStatusUpdate:
     file_name, _stage, status, message = [
         part.strip() for part in line.split("|", maxsplit=3)
     ]
-    ui_status = "success" if status == "ok" else "failed"
+    status_map = {
+        "ok": "success",
+        "fail": "failed",
+        "failed": "failed",
+        "running": "running",
+        "pending": "pending",
+        "cancelled": "cancelled",
+    }
+    ui_status = status_map.get(status, "failed")
     return FileStatusUpdate(file_name=file_name, status=ui_status, message=message)
 
 

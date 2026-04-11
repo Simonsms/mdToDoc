@@ -220,6 +220,16 @@ def _handle_convert(args) -> int:
         generated_assets: list[Path] = []
         current_stage = "convert"
         try:
+            _emit_cli_line(
+                format_report_item(
+                    ReportItem(
+                        file_name=task.source_path.name,
+                        stage="convert",
+                        status="running",
+                        message="开始处理",
+                    )
+                )
+            )
             markdown_text = task.source_path.read_text(encoding="utf-8")
             markdown_text = clean_special_symbols(
                 markdown_text,
