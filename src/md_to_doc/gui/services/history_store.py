@@ -2,16 +2,18 @@ import json
 from dataclasses import asdict
 from pathlib import Path
 
-from src.md_to_doc.environment import project_root
 from src.md_to_doc.gui.models import HistoryRecord
+from src.md_to_doc.runtime import application_root, user_data_dir
 
 
 class HistoryStore:
     def __init__(self, file_path: Path | None = None, limit: int = 50) -> None:
-        default_path = project_root() / ".gui-history.json"
+        default_path = user_data_dir() / ".gui-history.json"
         self._file_path = file_path or default_path
         self._limit = limit
-        self._filter_test_artifacts = self._file_path == default_path
+        self._filter_test_artifacts = self._file_path == default_path or (
+            self._file_path == application_root() / ".gui-history.json"
+        )
 
     def load(self) -> list[HistoryRecord]:
         if not self._file_path.exists():
@@ -54,6 +56,7 @@ class HistoryStore:
         return records[: self._limit]
 
     def save(self, records: list[HistoryRecord]) -> None:
+        self._file_path.parent.mkdir(parents=True, exist_ok=True)
         self._file_path.write_text(
             json.dumps(
                 [asdict(record) for record in records[: self._limit]],

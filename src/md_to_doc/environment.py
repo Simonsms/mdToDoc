@@ -3,6 +3,8 @@ from pathlib import Path
 from shutil import which
 import subprocess
 
+from src.md_to_doc.runtime import resource_root
+
 
 WORD_COM_CHECK_TIMEOUT_SECONDS = 5
 
@@ -16,7 +18,7 @@ class CheckResult:
 
 
 def project_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return resource_root()
 
 
 def resolve_tool_path(tool_name: str, local_candidates: list[Path]) -> Path | None:

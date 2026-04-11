@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ..models import ConversionRequest, LogEntry
+from ...runtime import bundled_cli_executable_path, is_frozen as is_frozen_runtime
 from .log_parser import parse_log_line
 from .process_runner import ProcessRunRequest, ProcessRunner
 
@@ -118,18 +119,30 @@ class ConversionService:
         )
 
     def _build_command(self, request: ConversionRequest) -> list[str]:
-        command = [
-            self._python_executable,
-            "-u",
-            str(self._project_root / "main.py"),
-            "convert",
-            "--input",
-            request.source_path,
-            "--template",
-            request.template_path,
-            "--output",
-            request.output_path,
-        ]
+        if is_frozen_runtime():
+            command = [
+                str(bundled_cli_executable_path(self._project_root)),
+                "convert",
+                "--input",
+                request.source_path,
+                "--template",
+                request.template_path,
+                "--output",
+                request.output_path,
+            ]
+        else:
+            command = [
+                self._python_executable,
+                "-u",
+                str(self._project_root / "main.py"),
+                "convert",
+                "--input",
+                request.source_path,
+                "--template",
+                request.template_path,
+                "--output",
+                request.output_path,
+            ]
         if request.config_path:
             command.extend(["--config", request.config_path])
         if request.recursive:

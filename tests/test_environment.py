@@ -4,6 +4,7 @@ from pathlib import Path
 from src.md_to_doc.environment import (
     CheckResult,
     check_word_com,
+    project_root,
     check_template,
     resolve_tool_path,
 )
@@ -119,3 +120,25 @@ def test_check_word_com_returns_failure_on_timeout(monkeypatch):
     assert result.ok is False
     assert result.required is True
     assert "timed out" in result.detail
+
+
+def test_project_root_uses_pyinstaller_bundle_root_when_frozen(monkeypatch, tmp_path):
+    executable = tmp_path / "dist" / "mdToDoc.exe"
+    executable.parent.mkdir(parents=True)
+    executable.write_text("", encoding="utf-8")
+    bundle_root = executable.parent / "_internal"
+    bundle_root.mkdir()
+
+    monkeypatch.setattr("src.md_to_doc.runtime.sys.frozen", True, raising=False)
+    monkeypatch.setattr(
+        "src.md_to_doc.runtime.sys.executable",
+        str(executable),
+        raising=False,
+    )
+    monkeypatch.setattr(
+        "src.md_to_doc.runtime.sys._MEIPASS",
+        str(bundle_root),
+        raising=False,
+    )
+
+    assert project_root() == bundle_root

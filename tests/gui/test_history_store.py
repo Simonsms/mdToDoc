@@ -2,6 +2,7 @@ import json
 
 import src.md_to_doc.gui.services.history_store as history_store_module
 from src.md_to_doc.gui.services.history_store import HistoryStore
+from src.md_to_doc.gui.models import HistoryRecord
 
 
 def test_history_store_skips_pytest_temp_records(tmp_path, monkeypatch):
@@ -28,7 +29,29 @@ def test_history_store_skips_pytest_temp_records(tmp_path, monkeypatch):
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(history_store_module, "project_root", lambda: tmp_path)
+    monkeypatch.setattr(history_store_module, "user_data_dir", lambda: tmp_path)
     store = HistoryStore()
 
     assert store.load() == []
+
+
+def test_history_store_uses_user_data_dir_by_default(tmp_path, monkeypatch):
+    monkeypatch.setattr(history_store_module, "user_data_dir", lambda: tmp_path)
+
+    store = HistoryStore()
+    store.append(
+        HistoryRecord(
+            created_at="2026-04-11 00:05:00",
+            status="成功",
+            mode="single_file",
+            source_path="E:/docs/demo.md",
+            template_path="E:/tpl/template.docx",
+            output_path="E:/out",
+            config_path="E:/config/mapping.yaml",
+            recursive=False,
+            keep_intermediate=False,
+            disable_word_postprocess=False,
+        )
+    )
+
+    assert (tmp_path / ".gui-history.json").exists()

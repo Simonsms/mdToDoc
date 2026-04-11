@@ -146,3 +146,38 @@ def test_conversion_service_cancel_delegates_to_process_runner(tmp_path):
 
     assert service.cancel() is True
     assert runner.cancel_called is True
+
+
+def test_conversion_service_uses_bundled_cli_executable_when_frozen(tmp_path, monkeypatch):
+    runner = FakeProcessRunner(
+        ProcessRunResult(
+            exit_code=0,
+            stdout_lines=[],
+            stderr_lines=[],
+        )
+    )
+    monkeypatch.setattr(
+        "src.md_to_doc.gui.services.conversion_service.is_frozen_runtime",
+        lambda: True,
+    )
+
+    service = ConversionService(
+        process_runner=runner,
+        python_executable="E:/python/python.exe",
+        project_root=Path(tmp_path),
+    )
+    request = ConversionRequest(
+        mode="single_file",
+        source_path="E:/docs/demo.md",
+        template_path="E:/tpl/template.docx",
+        output_path="E:/out",
+        recursive=False,
+        keep_intermediate=False,
+        disable_word_postprocess=False,
+        config_path=None,
+    )
+
+    service.run(request)
+
+    assert runner.requests[0].command[0] == str(Path(tmp_path) / "mdToDoc-cli.exe")
+    assert runner.requests[0].command[1] == "convert"

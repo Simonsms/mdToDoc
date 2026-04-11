@@ -5,11 +5,12 @@ from pathlib import Path
 from src.md_to_doc.environment import project_root
 from src.md_to_doc.gui.models import GuiSettings
 from src.md_to_doc.paths import build_default_config_path
+from src.md_to_doc.runtime import user_data_dir
 
 
 class SettingsStore:
     def __init__(self, file_path: Path | None = None) -> None:
-        self._file_path = file_path or (project_root() / ".gui-settings.json")
+        self._file_path = file_path or (user_data_dir() / ".gui-settings.json")
 
     def load(self) -> GuiSettings:
         defaults = self.default_settings()
@@ -38,6 +39,7 @@ class SettingsStore:
         )
 
     def save(self, settings: GuiSettings) -> GuiSettings:
+        self._file_path.parent.mkdir(parents=True, exist_ok=True)
         self._file_path.write_text(
             json.dumps(asdict(settings), ensure_ascii=False, indent=2),
             encoding="utf-8",
@@ -48,11 +50,12 @@ class SettingsStore:
         root = project_root()
         template_path = root / "docTemplate" / "template.docx"
         config_path = build_default_config_path(root)
-        output_path = root / "output"
+        output_path = user_data_dir() / "output"
+        output_path.mkdir(parents=True, exist_ok=True)
 
         return GuiSettings(
             template_path=str(template_path) if template_path.exists() else "",
-            output_path=str(output_path if output_path.exists() else root),
+            output_path=str(output_path),
             config_path=str(config_path) if config_path.exists() else "",
             recursive=True,
             keep_intermediate=False,
