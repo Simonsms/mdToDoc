@@ -50,10 +50,15 @@ def _handle_check(args) -> int:
     return 1 if has_required_failure else 0
 
 
-def _build_output_path(source_path: Path, output_target: Path) -> Path:
+def _build_output_path(
+    source_path: Path,
+    output_target: Path,
+    relative_path: Path | None = None,
+) -> Path:
     if output_target.suffix.lower() == ".docx":
         return output_target
-    return output_target / f"{source_path.stem}.docx"
+    target_relative_path = (relative_path or Path(source_path.name)).with_suffix(".docx")
+    return output_target / target_relative_path
 
 
 def _ensure_output_directory(output_target: Path) -> None:
@@ -222,7 +227,12 @@ def _handle_convert(args) -> int:
         )
         temp_markdown_path.write_text(preprocessed_markdown, encoding="utf-8")
 
-        output_path = _build_output_path(task.source_path, output_target)
+        output_path = _build_output_path(
+            task.source_path,
+            output_target,
+            task.relative_path,
+        )
+        _ensure_output_directory(output_path)
         command = build_pandoc_command(
             pandoc_path=pandoc_path,
             source_path=temp_markdown_path,

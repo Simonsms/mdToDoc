@@ -1,21 +1,25 @@
 from dataclasses import dataclass
+from pathlib import Path
+
+from src.md_to_doc.environment import CheckResult, project_root, run_checks
+from src.md_to_doc.paths import build_default_config_path
 
 
 CHECK_LABELS: dict[str, str] = {
-    "pandoc": "Pandoc",
-    "python": "Python 运行时",
-    "word": "Microsoft Word",
-    "vsto": "VSTO 组件",
-    "template": "模板目录",
+    "pandoc": "PANDOC 核心",
+    "word_com": "MICROSOFT WORD COM 接口",
+    "mermaid": "MERMAID CLI 渲染器",
+    "template": "全局模板路径",
+    "config": "配置文件状态",
 }
 
-STATIC_CHECK_LINES: tuple[str, ...] = (
-    "pandoc: OK - 路径 E:\\tools\\pandoc.exe | 版本 3.1.8",
-    "python: OK - 路径 E:\\md_doc\\.venv\\Scripts\\python.exe | 版本 3.13.1",
-    "word: OK - 路径 C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE | 版本 16.0",
-    "vsto: FAILED - 未检测到 VSTO 运行时",
-    "template: OK - 路径 E:\\md_doc\\templates | 版本 2026.04",
-)
+RESULT_KEY_MAP: dict[str, str] = {
+    "pandoc": "pandoc",
+    "word-com": "word_com",
+    "mermaid-cli": "mermaid",
+    "template": "template",
+    "config": "config",
+}
 
 
 @dataclass(slots=True)
@@ -45,12 +49,6 @@ class CheckResultViewModel:
     logs: list[str]
 
 
-def _parse_check_line(line: str) -> CheckItemViewModel:
-    key, rest = line.split(":", maxsplit=1)
-    status = "success" if "OK -" in rest else "failed"
-    return CheckItemViewModel(key=key.strip(), status=status, detail=rest.strip())
-
-
 class CheckService:
     def get_initial_view_model(self) -> CheckInitialViewModel:
         return CheckInitialViewModel(
@@ -66,11 +64,54 @@ class CheckService:
         )
 
     def run_check(self) -> CheckResultViewModel:
-        items = [_parse_check_line(line) for line in STATIC_CHECK_LINES]
-        diagnostics_lines = [f"{CHECK_LABELS.get(item.key, item.key)}: {item.detail}" for item in items]
-        logs = [f"[CHECK] {line}" for line in STATIC_CHECK_LINES]
+        results = run_checks(
+            template_path=self._default_template_path(),
+            config_path=self._default_config_path(),
+        )
+
+        items = [self._build_item(result) for result in results]
+        diagnostics_lines = [
+            f"{CHECK_LABELS.get(item.key, item.key)}: {item.detail}" for item in items
+        ]
+        logs = [self._build_log_line(result) for result in results]
         return CheckResultViewModel(
             items=items,
             diagnostics="\n".join(diagnostics_lines),
             logs=logs,
         )
+
+    def _build_item(self, result: CheckResult) -> CheckItemViewModel:
+        key = RESULT_KEY_MAP.get(result.name, result.name.replace("-", "_"))
+        return CheckItemViewModel(
+            key=key,
+            status=self._build_status(result),
+            detail=self._build_detail(result),
+        )
+
+    @staticmethod
+    def _build_status(result: CheckResult) -> str:
+        if result.ok:
+            return "success"
+        if not result.required:
+            return "warning"
+        return "failed"
+
+    @staticmethod
+    def _build_log_line(result: CheckResult) -> str:
+        status = "OK" if result.ok else "FAIL"
+        return f"[CHECK] {result.name}: {status} - {result.detail}"
+
+    @staticmethod
+    def _build_detail(result: CheckResult) -> str:
+        status = "OK" if result.ok else "FAILED"
+        return f"{status} - {result.detail}"
+
+    @staticmethod
+    def _default_template_path() -> Path | None:
+        candidate = project_root() / "docTemplate" / "template.docx"
+        return candidate if candidate.exists() else None
+
+    @staticmethod
+    def _default_config_path() -> Path | None:
+        candidate = build_default_config_path(project_root())
+        return candidate if candidate.exists() else None

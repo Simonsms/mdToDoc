@@ -1,6 +1,20 @@
 from pathlib import Path
 
 
+def build_relative_source_path(
+    source_path: Path,
+    input_root: Path | None = None,
+) -> Path:
+    base_path = input_root.parent if input_root and input_root.is_file() else input_root
+    if base_path is None:
+        return Path(source_path.name)
+
+    try:
+        return source_path.relative_to(base_path)
+    except ValueError:
+        return Path(source_path.name)
+
+
 def build_temp_dir(
     source_path: Path,
     input_root: Path | None = None,
@@ -9,14 +23,7 @@ def build_temp_dir(
     if temp_root is None:
         return source_path.parent / ".tmp"
 
-    base_path = input_root.parent if input_root and input_root.is_file() else input_root
-    relative_source = source_path
-    if base_path is not None:
-        try:
-            relative_source = source_path.relative_to(base_path)
-        except ValueError:
-            relative_source = Path(source_path.name)
-
+    relative_source = build_relative_source_path(source_path, input_root)
     return temp_root / relative_source.with_suffix("")
 
 

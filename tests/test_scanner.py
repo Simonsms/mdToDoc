@@ -11,7 +11,7 @@ def test_scan_inputs_returns_single_markdown_file(tmp_path: Path):
 
     assert len(tasks) == 1
     assert tasks[0].source_path == md_file
-    assert hasattr(tasks[0], "output_path") is False
+    assert tasks[0].relative_path == Path("demo.md")
 
 
 def test_scan_inputs_uses_custom_temp_dir_for_single_file(tmp_path: Path):
@@ -38,3 +38,20 @@ def test_scan_inputs_uses_relative_structure_under_custom_temp_dir(
 
     assert len(tasks) == 1
     assert tasks[0].temp_dir == custom_temp_dir / "nested" / "demo"
+    assert tasks[0].relative_path == Path("nested") / "demo.md"
+
+
+def test_scan_inputs_ignores_markdown_files_under_tmp_directory_when_recursive(
+    tmp_path: Path,
+):
+    source_root = tmp_path / "docs"
+    real_file = source_root / "nested" / "demo.md"
+    temp_file = source_root / ".tmp" / "shadow.md"
+    real_file.parent.mkdir(parents=True)
+    temp_file.parent.mkdir(parents=True)
+    real_file.write_text("# demo", encoding="utf-8")
+    temp_file.write_text("# shadow", encoding="utf-8")
+
+    tasks = scan_inputs(source_root, recursive=True)
+
+    assert [task.source_path for task in tasks] == [real_file]

@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QLabel, QPushButton
 
 from src.md_to_doc.gui.pages.environment_page import EnvironmentPage
 from src.md_to_doc.gui.services.check_service import (
@@ -77,7 +77,7 @@ def test_environment_page_runs_check_and_replaces_log_output(qtbot):
 
     cards = page.findChildren(StatusCard)
     assert len(cards) == 5
-    assert any(card.status_text() == "状态: 待检查" for card in cards)
+    assert any(card.status_text() == "等待检查" for card in cards)
 
     page.find_log_text().setPlainText("outdated log line")
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
@@ -85,8 +85,18 @@ def test_environment_page_runs_check_and_replaces_log_output(qtbot):
     first_log_text = page.find_log_text().toPlainText()
     assert "[CHECK]" in first_log_text
     assert "outdated log line" not in first_log_text
-    assert any(card.status_text() != "状态: 待检查" for card in cards)
+    assert any(card.status_text() != "等待检查" for card in cards)
 
     qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
     second_log_text = page.find_log_text().toPlainText()
     assert second_log_text == first_log_text
+
+
+def test_environment_page_uses_high_fidelity_header_copy(qtbot):
+    page = EnvironmentPage(check_service=FakeCheckService())
+    qtbot.addWidget(page)
+
+    labels = {label.text() for label in page.findChildren(QLabel)}
+
+    assert "环境检查" in labels
+    assert "诊断当前运行环境以确保文档转换流程顺畅" in labels

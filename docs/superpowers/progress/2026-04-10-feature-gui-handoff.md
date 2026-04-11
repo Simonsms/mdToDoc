@@ -1,146 +1,170 @@
 # feature/gui 进度交接文档
 
-## 1. 当前目标
+## 1. 当前结论
 
-当前工作目标是继续完成 `feature/gui` 分支上的桌面 GUI 开发。
+`feature/gui` 当前已经不是“GUI 骨架”阶段，而是“可用于真实验收的桌面版”阶段。
 
-本轮已经完成 GUI `转换工作台` 第一阶段的设计与实现计划沉淀，还没有开始真正编码 `WorkspacePage`。
+本轮完成后，GUI 已覆盖以下真实链路：
 
-## 2. 当前 Git 状态
+- 环境检查走真实环境结果，不再展示静态假数据
+- 工作台支持拖拽、浏览按钮、真实路径校验和真实 CLI 转换请求
+- 批量进度页支持流式日志、逐文件状态更新、目录任务预填队列
+- 目录转换支持保留源目录结构输出
+- 递归扫描会过滤 `.tmp` 目录
+- 左侧导航改为静态按钮，避免滚动条问题
+- 历史记录 / 设置 / 帮助 三页已落到可交付的极简版本
 
-### 2.1 当前分支
+## 2. 当前分支与边界
 
 - 当前分支：`feature/gui`
-- 当前 HEAD：`66bedd3` `docs: add gui workspace page implementation plan`
+- 本文面向当前功能提交后的继续开发
 
-### 2.2 相关提交
+仍需注意的无关工作区内容：
 
-- `66bedd3` `docs: add gui workspace page implementation plan`
-- `8a0586a` `docs: add gui workspace page design`
-- `0cfb9d9` `refine env-check page contract and log reset timing`
-- `62e8dfc` `fix: stabilize environment check page service contract`
-- `dd5ad5e` `feat: wire environment check page`
+- `README.md`
+- `md/` 下若干删除项
+- `src/md_to_doc.egg-info/`
+- `doc/`
 
-### 2.3 需要知道的分支差异
+继续开发时，不要把这些无关内容混进 GUI 提交。
 
-- `master` 上还有一个当前未并入 `feature/gui` 的转换链路修复提交：
-  - `ceeae8b` `fix: preserve batch convert output structure`
-- 如果后续 GUI 需要直接依赖最新的批量转换行为，应考虑把 `master` 的该提交合入 `feature/gui`
+## 3. 已完成的真实功能
 
-## 3. 已完成内容
+### 3.1 环境检查
 
-### 3.1 已有 GUI 骨架
-
-当前已存在这些 GUI 文件：
-
-- [`app.py`](E:/md_doc/src/md_to_doc/gui/app.py)
-- [`main_window.py`](E:/md_doc/src/md_to_doc/gui/main_window.py)
 - [`environment_page.py`](E:/md_doc/src/md_to_doc/gui/pages/environment_page.py)
-- [`navigation_sidebar.py`](E:/md_doc/src/md_to_doc/gui/widgets/navigation_sidebar.py)
-- [`status_bar.py`](E:/md_doc/src/md_to_doc/gui/widgets/status_bar.py)
 - [`check_service.py`](E:/md_doc/src/md_to_doc/gui/services/check_service.py)
-- [`models.py`](E:/md_doc/src/md_to_doc/gui/models.py)
-- [`log_parser.py`](E:/md_doc/src/md_to_doc/gui/services/log_parser.py)
 
-当前真实状态：
+当前行为：
 
-- GUI 应用入口已存在
-- 主窗口与导航侧栏已存在
-- 环境检查页已接通静态服务契约和测试
-- `ConversionRequest` 模型已存在
-- `转换工作台` 页面尚未实现
-- `批量进度` 页面尚未实现
+- 真实调用 `src.md_to_doc.environment.run_checks()`
+- 默认检查模板：`docTemplate/template.docx`
+- 默认检查配置：`config/mapping.yaml`
+- 页面卡片和日志都基于真实检查结果渲染
 
-### 3.2 已写好的设计文档
+### 3.2 转换工作台
 
-- GUI 总体设计：
-  - [`2026-04-10-gui-desktop-design.md`](E:/md_doc/docs/superpowers/specs/2026-04-10-gui-desktop-design.md)
-- `转换工作台` 子设计：
-  - [`2026-04-10-gui-workspace-page-design.md`](E:/md_doc/docs/superpowers/specs/2026-04-10-gui-workspace-page-design.md)
+- [`workspace_page.py`](E:/md_doc/src/md_to_doc/gui/pages/workspace_page.py)
+- [`path_picker_field.py`](E:/md_doc/src/md_to_doc/gui/widgets/path_picker_field.py)
+- [`option_panel.py`](E:/md_doc/src/md_to_doc/gui/widgets/option_panel.py)
 
-### 3.3 已写好的实现计划
+当前行为：
 
-- GUI 总体计划：
-  - [`2026-04-10-gui-desktop-implementation-plan.md`](E:/md_doc/docs/superpowers/plans/2026-04-10-gui-desktop-implementation-plan.md)
-- `转换工作台` 分阶段执行计划：
-  - [`2026-04-10-gui-workspace-page-implementation-plan.md`](E:/md_doc/docs/superpowers/plans/2026-04-10-gui-workspace-page-implementation-plan.md)
+- 源路径、模板、输出目录、配置文件都可通过 `QFileDialog` 选择
+- 拖拽文件到工作区会直接写入源路径
+- 单文件/目录模式切换有效
+- 设置页保存的默认模板、输出目录、配置和选项会自动回填到工作台
+- 历史页可以把历史任务参数重新回填到工作台
 
-## 4. 下一步应该做什么
+### 3.3 批量进度与真实转换
 
-新窗口中建议直接从这份分计划开始执行：
+- [`progress_page.py`](E:/md_doc/src/md_to_doc/gui/pages/progress_page.py)
+- [`conversion_service.py`](E:/md_doc/src/md_to_doc/gui/services/conversion_service.py)
+- [`process_runner.py`](E:/md_doc/src/md_to_doc/gui/services/process_runner.py)
+- [`task_summary_panel.py`](E:/md_doc/src/md_to_doc/gui/widgets/task_summary_panel.py)
+- [`task_table.py`](E:/md_doc/src/md_to_doc/gui/widgets/task_table.py)
+- [`log_viewer.py`](E:/md_doc/src/md_to_doc/gui/widgets/log_viewer.py)
 
-- [`2026-04-10-gui-workspace-page-implementation-plan.md`](E:/md_doc/docs/superpowers/plans/2026-04-10-gui-workspace-page-implementation-plan.md)
+当前行为：
 
-推荐执行顺序：
+1. 工作台发出 `ConversionRequest`
+2. 主窗口切到批量进度页
+3. 先扫描输入并预填 `pending` 文件队列
+4. 用 `python -u main.py convert ...` 启动真实 CLI
+5. stdout/stderr 流式写入日志区
+6. 稳定格式日志逐项刷新文件状态，而不是等全部完成后一起刷新
+7. 支持打开输出目录、取消任务、按最近一次请求整批重试
 
-1. Task 1：建立 `WorkspacePage` 测试骨架
-2. Task 2：实现 `PathPickerField` 和 `OptionPanel`
-3. Task 3：实现 `WorkspacePage` 表单、轻量校验和 `ConversionRequest` 发出
-4. Task 4：把 `WorkspacePage` 接到 `MainWindow` 和状态栏
-5. Task 5：做 GUI 测试回归和手工冒烟验证
+### 3.4 目录转换增强
 
-## 5. 当前真实阻塞
+- [`main.py`](E:/md_doc/main.py)
+- [`scanner.py`](E:/md_doc/src/md_to_doc/scanner.py)
+- [`paths.py`](E:/md_doc/src/md_to_doc/paths.py)
+- [`models.py`](E:/md_doc/src/md_to_doc/models.py)
 
-### 5.1 GUI 依赖未就绪
+当前行为：
 
-我已实际执行：
+- 目录转换时保留源目录层级输出 docx
+- 递归扫描时过滤 `.tmp` 目录
+- 文件级状态会随着日志逐项更新
+
+### 3.5 历史记录 / 设置 / 帮助
+
+- [`history_page.py`](E:/md_doc/src/md_to_doc/gui/pages/history_page.py)
+- [`settings_page.py`](E:/md_doc/src/md_to_doc/gui/pages/settings_page.py)
+- [`help_page.py`](E:/md_doc/src/md_to_doc/gui/pages/help_page.py)
+- [`history_store.py`](E:/md_doc/src/md_to_doc/gui/services/history_store.py)
+- [`settings_store.py`](E:/md_doc/src/md_to_doc/gui/services/settings_store.py)
+
+当前行为：
+
+- 历史记录展示最近任务
+- 支持“打开输出目录”“重新填回工作台”
+- 设置支持保存默认模板、默认输出目录、默认配置和默认选项
+- 帮助页提供最关键的 GUI/CLI 验收说明
+- 默认历史加载会过滤 `pytest` 临时记录，避免测试污染真实历史显示
+
+## 4. 当前未完成内容
+
+以下内容仍未做，不要误判为本分支已经收口：
+
+- 失败项精确重试
+  - 当前仍是按最近一次请求整批重跑
+- 更细粒度统计
+  - 如单文件耗时、总耗时、更多阶段态
+- 高保真视觉收口
+  - 当前可用，但距离图片标准仍有视觉差距
+- 打包分发
+  - 还没有 `.exe` 打包和安装形态
+
+## 5. 当前验证结果
+
+本轮实际执行并通过：
+
+### 5.1 GUI 回归
 
 ```powershell
-pytest tests/gui -q
+E:\md_doc\.venv\Scripts\python.exe -m pytest tests/gui -v
 ```
 
-结果：`未通过`
+真实结果：
 
-真实错误：
+- `58 passed`
 
-- `ModuleNotFoundError: No module named 'PySide6'`
+### 5.2 主线 CLI + GUI 回归
 
-结论：
+```powershell
+E:\md_doc\.venv\Scripts\python.exe -m pytest tests/test_main.py tests/test_scanner.py tests/gui -v
+```
 
-- 当前 Python 环境里没有 `PySide6`
-- 现在不能声称 GUI 测试是通过的
-- 在开始执行 GUI 计划前，需要先补 GUI 依赖
+真实结果：
 
-### 5.2 依赖来源
+- `73 passed`
 
-当前 [`pyproject.toml`](E:/md_doc/pyproject.toml) 中已声明：
+### 5.3 历史记录污染回归
 
-- `gui` extra：
-  - `PySide6>=6.8`
-- `dev` extra：
-  - `PySide6>=6.8`
-  - `pytest>=8.0`
-  - `pytest-qt>=4.4`
+```powershell
+E:\md_doc\.venv\Scripts\python.exe -m pytest tests/gui/test_history_store.py tests/gui/test_main_window.py -v
+```
 
-## 6. 当前工作区脏状态
+真实结果：
 
-当前工作区不是干净的，存在与本次 GUI 设计无直接关系的内容变更：
+- `19 passed`
 
-- 删除：
-  - `md/表单引擎性能问题诊断与整改方案.md`
-  - `md/表单引擎概要设计.md`
-  - `md/表单引擎详细设计说明书.md`
-- 未跟踪：
-  - `doc/`
-  - `md/成熟度V1/`
+## 6. 建议下一步
 
-这些内容是之前 Markdown / DOCX 转换链路工作留下的，不属于这次 GUI 设计文档提交内容。
+如果继续沿当前分支推进，建议优先做这两类工作：
 
-新窗口继续开发 GUI 时要注意：
+1. 视觉收口
+   - [`theme.py`](E:/md_doc/src/md_to_doc/gui/resources/theme.py)
+   - [`main_window.py`](E:/md_doc/src/md_to_doc/gui/main_window.py)
+   - [`workspace_page.py`](E:/md_doc/src/md_to_doc/gui/pages/workspace_page.py)
+   - [`progress_page.py`](E:/md_doc/src/md_to_doc/gui/pages/progress_page.py)
+2. 细节补强
+   - 失败项精确重试
+   - 历史记录筛选/清理动作
+   - 任务摘要中的更多指标
 
-- 不要误把这些 `md/` / `doc/` 产物一起提交
-- GUI 提交应继续只收 GUI 相关文件
+## 7. 一句话交接
 
-## 7. 新窗口建议起手动作
-
-建议在新窗口里先做这几步：
-
-1. 打开并阅读：
-   - [`2026-04-10-gui-workspace-page-design.md`](E:/md_doc/docs/superpowers/specs/2026-04-10-gui-workspace-page-design.md)
-   - [`2026-04-10-gui-workspace-page-implementation-plan.md`](E:/md_doc/docs/superpowers/plans/2026-04-10-gui-workspace-page-implementation-plan.md)
-2. 先解决 GUI 依赖问题
-3. 再按计划从 `tests/gui/test_workspace_page.py` 开始 TDD
-
-## 8. 一句话交接结论
-
-`feature/gui` 当前已经完成环境检查页和转换工作台的 spec/plan 沉淀，下一步不是继续想方案，而是先装好 `PySide6`，再按工作台计划开始写测试和页面实现。 
+`feature/gui` 当前已经具备真实可验收的桌面转换主链，后续重点应从“补假功能”转向“做视觉收口和交互细节补强”。 
