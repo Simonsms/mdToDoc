@@ -33,3 +33,14 @@ def test_build_release_script_uses_gui_launcher():
 
     assert "gui_main.py" in script
     assert "src\\md_to_doc\\gui\\app.py" not in script
+
+
+def test_release_workflow_prepares_portable_pandoc():
+    workflow = (REPO_ROOT / ".github" / "workflows" / "release.yml").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Prepare portable Pandoc" in workflow
+    assert "PANDOC_VERSION: 3.9.0.2" in workflow
+    assert "pandoc-$version-windows-x86_64.zip" in workflow
+    assert "tools\\pandoc" in workflow

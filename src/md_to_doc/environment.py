@@ -6,7 +6,7 @@ import subprocess
 from src.md_to_doc.runtime import resource_root
 
 
-WORD_COM_CHECK_TIMEOUT_SECONDS = 5
+WORD_COM_CHECK_TIMEOUT_SECONDS = 15
 
 
 @dataclass(slots=True)
@@ -123,7 +123,10 @@ def check_word_com() -> CheckResult:
             name="word-com",
             ok=False,
             required=True,
-            detail=f"Word COM check timed out after {WORD_COM_CHECK_TIMEOUT_SECONDS} seconds",
+            detail=(
+                "Word COM check timed out after "
+                f"{WORD_COM_CHECK_TIMEOUT_SECONDS} seconds"
+            ),
         )
     except subprocess.CalledProcessError as exc:
         detail = exc.stderr.strip() or exc.stdout.strip() or "Word COM check failed"

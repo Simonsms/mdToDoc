@@ -11,6 +11,8 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      PANDOC_VERSION: 3.9.0.2
 
     steps:
       - name: Checkout
@@ -26,6 +28,20 @@ jobs:
         with:
           node-version: "20"
           cache: "npm"
+
+      - name: Prepare portable Pandoc
+        shell: pwsh
+        run: |
+          $version = "${{ env.PANDOC_VERSION }}"
+          $targetDir = Join-Path $PWD "tools\pandoc"
+          $archivePath = Join-Path $env:RUNNER_TEMP "pandoc-$version-windows-x86_64.zip"
+          $downloadUrl = "https://github.com/jgm/pandoc/releases/download/$version/pandoc-$version-windows-x86_64.zip"
+          if (Test-Path $targetDir) {
+            Remove-Item -LiteralPath $targetDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $targetDir | Out-Null
+          Invoke-WebRequest -Uri $downloadUrl -OutFile $archivePath
+          Expand-Archive -LiteralPath $archivePath -DestinationPath $targetDir
 
       - name: Install Node dependencies
         run: npm ci

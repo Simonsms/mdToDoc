@@ -3,6 +3,7 @@ from pathlib import Path
 
 from src.md_to_doc.environment import (
     CheckResult,
+    WORD_COM_CHECK_TIMEOUT_SECONDS,
     check_word_com,
     project_root,
     check_template,
@@ -110,13 +111,18 @@ def test_build_post_process_options_reads_layout_flags():
 def test_check_word_com_returns_failure_on_timeout(monkeypatch):
     import subprocess
 
+    captured = {}
+
     def fake_run(*_args, **_kwargs):
-        raise subprocess.TimeoutExpired(cmd="powershell", timeout=5)
+        captured["timeout"] = _kwargs["timeout"]
+        raise subprocess.TimeoutExpired(cmd="powershell", timeout=_kwargs["timeout"])
 
     monkeypatch.setattr("src.md_to_doc.environment.subprocess.run", fake_run)
 
     result = check_word_com()
 
+    assert captured["timeout"] == WORD_COM_CHECK_TIMEOUT_SECONDS
+    assert WORD_COM_CHECK_TIMEOUT_SECONDS >= 15
     assert result.ok is False
     assert result.required is True
     assert "timed out" in result.detail
