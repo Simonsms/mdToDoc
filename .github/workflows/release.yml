@@ -1,0 +1,89 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,build]"
+
+      - name: Run release test suite
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: .\scripts\test_release.ps1
+
+      - name: Build Windows release
+        shell: pwsh
+        run: .\scripts\build_release.ps1
+
+      - name: Package Windows assets
+        id: package
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $assetName = "mdToDoc-windows-x64-$tag.zip"
+          $assetPath = Join-Path $PWD "dist\$assetName"
+          if (Test-Path $assetPath) {
+            Remove-Item -LiteralPath $assetPath -Force
+          }
+          Compress-Archive -Path ".\dist\mdToDoc\*" -DestinationPath $assetPath
+          "asset_name=$assetName" >> $env:GITHUB_OUTPUT
+          "asset_path=$assetPath" >> $env:GITHUB_OUTPUT
+
+      - name: Resolve release notes
+        id: notes
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $notesPath = Join-Path $PWD "docs\release-notes\$tag-release-notes.md"
+          if (Test-Path $notesPath) {
+            "has_custom_notes=true" >> $env:GITHUB_OUTPUT
+            "notes_path=$notesPath" >> $env:GITHUB_OUTPUT
+          } else {
+            "has_custom_notes=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Create GitHub Release
+        if: steps.notes.outputs.has_custom_notes == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: mdToDoc ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          body_path: ${{ steps.notes.outputs.notes_path }}
+          files: ${{ steps.package.outputs.asset_path }}
+
+      - name: Create GitHub Release With Generated Notes
+        if: steps.notes.outputs.has_custom_notes != 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: mdToDoc ${{ github.ref_name }}
+          tag_name: ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ${{ steps.package.outputs.asset_path }}
