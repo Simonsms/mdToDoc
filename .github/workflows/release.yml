@@ -46,6 +46,18 @@ jobs:
       - name: Install Node dependencies
         run: npm ci
 
+      - name: Prepare portable Mermaid CLI
+        shell: pwsh
+        run: |
+          $targetDir = Join-Path $PWD "tools\mermaid-cli"
+          if (Test-Path $targetDir) {
+            Remove-Item -LiteralPath $targetDir -Recurse -Force
+          }
+          New-Item -ItemType Directory -Path $targetDir | Out-Null
+          Copy-Item -LiteralPath (Join-Path $PWD "node_modules") -Destination $targetDir -Recurse -Force
+          $nodeBinary = (Get-Command node).Source
+          Copy-Item -LiteralPath $nodeBinary -Destination (Join-Path $targetDir "node_modules\.bin\node.exe") -Force
+
       - name: Install Python dependencies
         run: python -m pip install --upgrade pip && python -m pip install -e ".[dev,build]"
 

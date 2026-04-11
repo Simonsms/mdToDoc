@@ -45,6 +45,8 @@ def local_pandoc_candidates() -> list[Path]:
 def local_mermaid_candidates() -> list[Path]:
     root = project_root()
     return [
+        root / "tools" / "mermaid-cli" / "node_modules" / ".bin" / "mmdc.cmd",
+        root / "tools" / "mermaid-cli" / "node_modules" / ".bin" / "mmdc",
         root / "node_modules" / ".bin" / "mmdc.cmd",
         root / "node_modules" / ".bin" / "mmdc",
     ]

@@ -5,6 +5,7 @@ from src.md_to_doc.environment import (
     CheckResult,
     WORD_COM_CHECK_TIMEOUT_SECONDS,
     check_word_com,
+    local_mermaid_candidates,
     project_root,
     check_template,
     resolve_tool_path,
@@ -148,3 +149,13 @@ def test_project_root_uses_pyinstaller_bundle_root_when_frozen(monkeypatch, tmp_
     )
 
     assert project_root() == bundle_root
+
+
+def test_local_mermaid_candidates_prefers_portable_bundle(monkeypatch, tmp_path):
+    monkeypatch.setattr("src.md_to_doc.environment.project_root", lambda: tmp_path)
+
+    candidates = local_mermaid_candidates()
+
+    assert candidates[0] == (
+        tmp_path / "tools" / "mermaid-cli" / "node_modules" / ".bin" / "mmdc.cmd"
+    )

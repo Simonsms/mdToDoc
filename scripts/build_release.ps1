@@ -49,6 +49,11 @@ if (Test-Path $pandocDir) {
     $cliArgs += @("--add-data", "$pandocDir;tools\pandoc")
 }
 
+$mermaidDir = Join-Path $repoRoot "tools\mermaid-cli"
+if (Test-Path $mermaidDir) {
+    $cliArgs += @("--add-data", "$mermaidDir;tools\mermaid-cli")
+}
+
 & $python @cliArgs
 
 $guiArgs = @(
@@ -65,6 +70,10 @@ $guiArgs = @(
 
 if (Test-Path $pandocDir) {
     $guiArgs += @("--add-data", "$pandocDir;tools\pandoc")
+}
+
+if (Test-Path $mermaidDir) {
+    $guiArgs += @("--add-data", "$mermaidDir;tools\mermaid-cli")
 }
 
 $guiArgs += (Join-Path $repoRoot "gui_main.py")
