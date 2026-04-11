@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QPushButton, QVBoxLayout, QWidget, QLabel
 
+from src.md_to_doc.version import APP_VERSION
+
 
 @dataclass(slots=True)
 class _NavigationEntry:
@@ -45,7 +47,7 @@ class NavigationSidebar(QWidget):
 
         brand_title = QLabel("架构师", self)
         brand_title.setObjectName("brandTitle")
-        brand_version = QLabel("V1.0.4", self)
+        brand_version = QLabel(f"V{APP_VERSION}", self)
         brand_version.setObjectName("brandVersion")
 
         layout = QVBoxLayout(self)

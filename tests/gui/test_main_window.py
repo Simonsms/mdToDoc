@@ -1,6 +1,6 @@
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QPushButton
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 
 import src.md_to_doc.gui.app as app_module
 from src.md_to_doc.gui.app import build_application
@@ -142,6 +142,18 @@ def test_main_window_title_uses_product_name(qtbot):
     qtbot.addWidget(window)
 
     assert window.windowTitle() == "Markdown 转 Word 工具"
+
+
+def test_navigation_sidebar_shows_release_version(qtbot):
+    window = MainWindow()
+    qtbot.addWidget(window)
+
+    navigation = window.findChild(NavigationSidebar)
+    assert navigation is not None
+
+    version_labels = [label.text() for label in navigation.findChildren(QLabel)]
+
+    assert "V1.0.0" in version_labels
 
 
 def test_main_window_updates_status_bar_when_workspace_request_is_created(
