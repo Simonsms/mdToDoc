@@ -81,9 +81,7 @@ def test_build_output_path_returns_file_path_when_output_is_docx(tmp_path: Path)
     assert output_path == output_target
 
 
-def test_build_output_path_preserves_relative_structure_for_directory_output(
-    tmp_path: Path,
-):
+def test_build_output_path_preserves_relative_directory_structure(tmp_path: Path):
     source_path = tmp_path / "docs" / "nested" / "demo.md"
     output_target = tmp_path / "exports"
 

@@ -215,7 +215,6 @@ def _handle_convert(args) -> int:
         )
         generated_assets: list[Path] = []
         current_stage = "convert"
-
         try:
             markdown_text = task.source_path.read_text(encoding="utf-8")
             markdown_text = clean_special_symbols(

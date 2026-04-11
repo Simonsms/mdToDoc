@@ -65,6 +65,61 @@ python main.py convert `
   --keep-intermediate
 ```
 
+GUI 启动：
+
+```powershell
+E:\md_doc\.venv\Scripts\python.exe -m src.md_to_doc.gui.app
+```
+
+如果需要一次性装齐 CLI 和 GUI 开发依赖：
+
+```powershell
+E:\md_doc\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+```
+
+## GUI 当前能力
+
+- 环境检查页
+- 转换工作台
+- 异步启动真实 CLI 转换
+- 批量进度页日志展示
+- 逐文件异步状态更新
+- 目录任务预填文件队列
+- 保留源目录结构输出 DOCX
+- 过滤 `.tmp` 目录扫描
+- 历史记录页
+- 设置页
+- 帮助页
+- 打开输出目录
+- 取消当前任务
+- 以最近一次请求整批重试
+- 历史任务参数回填工作台
+- 默认模板/输出/配置路径回填工作台
+
+## GUI 当前未完成项
+
+- 失败项精确重试
+- 更细的批量进度统计和耗时展示
+- 最终高保真视觉收口
+
+## 测试与发布前验证
+
+推荐使用统一脚本执行发布前回归：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\test_release.ps1
+```
+
+脚本当前会执行：
+
+- 全量 `pytest`
+
+如果只想手动跑完整项目回归：
+
+```powershell
+E:\md_doc\.venv\Scripts\python.exe -m pytest -v
+```
+
 ## 配置文件
 
 - `config/mapping.yaml`

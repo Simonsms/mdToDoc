@@ -45,19 +45,16 @@ def test_scan_inputs_uses_relative_structure_under_custom_temp_dir(
     assert len(tasks) == 1
     assert tasks[0].relative_path == Path("nested") / "demo.md"
     assert tasks[0].temp_dir == custom_temp_dir / "nested" / "demo"
-
-
-def test_scan_inputs_recursive_skips_tmp_intermediate_markdown(tmp_path: Path):
+def test_scan_inputs_ignores_markdown_files_under_tmp_directory_when_recursive(
+    tmp_path: Path,
+):
     source_root = tmp_path / "docs"
-    source_root.mkdir()
-
     real_file = source_root / "nested" / "demo.md"
+    temp_file = source_root / "nested" / ".tmp" / "shadow.md"
     real_file.parent.mkdir(parents=True)
+    temp_file.parent.mkdir(parents=True)
     real_file.write_text("# demo", encoding="utf-8")
-
-    intermediate_file = source_root / "nested" / ".tmp" / "demo.preprocessed.md"
-    intermediate_file.parent.mkdir(parents=True)
-    intermediate_file.write_text("# preprocessed", encoding="utf-8")
+    temp_file.write_text("# shadow", encoding="utf-8")
 
     tasks = scan_inputs(source_root, recursive=True)
 
