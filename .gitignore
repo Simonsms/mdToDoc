@@ -9,7 +9,6 @@ output/
 .gui-history.json
 .gui-settings.json
 node_modules/
-package-lock.json
 pnpm-lock.yaml
 tools/pandoc/
 doc/*.docx
