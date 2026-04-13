@@ -40,6 +40,8 @@ def test_release_workflow_prepares_portable_pandoc():
         encoding="utf-8"
     )
 
+    assert "workflow_dispatch:" in workflow
+    assert 'tags:' not in workflow
     assert "Prepare portable Pandoc" in workflow
     assert "PANDOC_VERSION: 3.9.0.2" in workflow
     assert "pandoc-$version-windows-x86_64.zip" in workflow
