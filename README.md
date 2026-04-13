@@ -2,140 +2,117 @@
 
 Windows 本地 Markdown 转 DOCX 工具。
 
-## 目标
+## 本地运行优先
 
-基于现有 Word 模板，将 Markdown 技术文档转换为高保真 DOCX，并为后续特殊规则扩展保留配置入口。
+这个项目当前以仓库本地运行作为主交付方式，便携打包仅保留给内部试用，不再作为首选使用路径。
 
-当前实现包含以下基础链路：
+## 前置条件
 
-- `check`：检查 `pandoc`、Word COM、Mermaid CLI、模板路径、配置路径
-- `convert`：扫描 Markdown，预处理 Mermaid 代码块，调用 Pandoc 生成 DOCX，并进入 Word 后处理
-
-## 前置依赖
-
+- Windows
 - Python 3.13+
+- Node.js
 - Microsoft Word
-- 本地 `pandoc`，默认优先从 `tools/pandoc` 查找
-- Mermaid CLI：`mmdc`，默认优先从 `node_modules/.bin` 查找
 
-当前开发机已验证：
+Pandoc 使用仓库内便携版，Mermaid CLI 依赖本地 `node_modules`。
 
-- Word COM 可用
-- 本地 Pandoc 可用：`tools/pandoc/pandoc-3.9.0.2/pandoc.exe`
-- 本地 Mermaid CLI 可用：`node_modules/.bin/mmdc.cmd`
+## 一键准备本地环境
 
-## 本地依赖安装
-
-Mermaid CLI 推荐使用 `pnpm` 安装：
+在仓库根目录执行：
 
 ```powershell
-pnpm install
+powershell -ExecutionPolicy Bypass -File .\scripts\setup_local.ps1
 ```
 
-Pandoc 使用仓库内便携版，不依赖全局安装。
+这个脚本会完成：
 
-## 使用方式
+- 创建 `.venv`
+- 升级 `pip`
+- 安装 `.[dev]`
+- 执行 `npm ci`
+
+## 启动 GUI
+
+本地环境准备完成后，执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\run_gui.ps1
+```
+
+`run_gui.ps1` 会先检查以下内容是否存在，不满足就直接报错并提示先跑初始化脚本：
+
+- `.venv\Scripts\python.exe`
+- `node_modules`
+- `docTemplate\template.docx`
+- `config\mapping.yaml`
+- `gui_main.py`
+
+## CLI 用法
 
 环境检查：
 
 ```powershell
-python main.py check `
-  --template E:\md_doc\docTemplate\template.docx `
-  --config E:\md_doc\config\mapping.yaml
+.\.venv\Scripts\python.exe .\main.py check `
+  --template .\docTemplate\template.docx `
+  --config .\config\mapping.yaml
 ```
 
 单文件转换：
 
 ```powershell
-python main.py convert `
-  --input E:\md_doc\md\表单引擎概要设计.md `
-  --template E:\md_doc\docTemplate\template.docx `
-  --output E:\md_doc\doc `
-  --keep-intermediate
+.\.venv\Scripts\python.exe .\main.py convert `
+  --input .\md\表单引擎概要设计.md `
+  --template .\docTemplate\template.docx `
+  --output .\doc
 ```
 
 目录转换：
 
 ```powershell
-python main.py convert `
-  --input E:\md_doc\md `
-  --template E:\md_doc\docTemplate\template.docx `
-  --output E:\md_doc\doc `
-  --recursive `
-  --keep-intermediate
+.\.venv\Scripts\python.exe .\main.py convert `
+  --input .\md `
+  --template .\docTemplate\template.docx `
+  --output .\doc `
+  --recursive
 ```
 
-GUI 启动：
+说明：
 
-```powershell
-E:\md_doc\.venv\Scripts\python.exe -m src.md_to_doc.gui.app
-```
+- 目录转换会保留源目录结构输出
+- 扫描时会自动跳过 `.tmp` 目录
+- 输出目录不是单层平铺，子目录会按源目录结构生成
 
-如果需要一次性装齐 CLI 和 GUI 开发依赖：
-
-```powershell
-E:\md_doc\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-```
-
-## GUI 当前能力
+## 当前 GUI 能力
 
 - 环境检查页
 - 转换工作台
-- 异步启动真实 CLI 转换
-- 批量进度页日志展示
-- 逐文件异步状态更新
-- 目录任务预填文件队列
-- 保留源目录结构输出 DOCX
-- 过滤 `.tmp` 目录扫描
+- 批量进度页
 - 历史记录页
 - 设置页
 - 帮助页
-- 打开输出目录
-- 取消当前任务
-- 以最近一次请求整批重试
-- 历史任务参数回填工作台
-- 默认模板/输出/配置路径回填工作台
+- 真实 CLI 转换与日志接入
+- 逐文件状态更新
+- 保留源目录结构输出 DOCX
 
-## GUI 当前未完成项
+## 回归验证
 
-- 失败项精确重试
-- 更细的批量进度统计和耗时展示
-- 最终高保真视觉收口
-
-## 测试与发布前验证
-
-推荐使用统一脚本执行发布前回归：
+完整回归：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\test_release.ps1
 ```
 
-脚本当前会执行：
-
-- 全量 `pytest`
-
-如果只想手动跑完整项目回归：
+手动运行 `pytest`：
 
 ```powershell
-E:\md_doc\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
-## 配置文件
+## 发布说明
 
-- `config/mapping.yaml`
-- `config/document.yaml`
-- `config/content_rules.yaml`
+Release 便携包当前体积较大，因为同时打入了：
 
-样式映射默认使用模板中的样式名，不使用样式 ID。
+- PySide6
+- Pandoc
+- Mermaid CLI 及其 Node 依赖
 
-规则约束：
-
-- 工具自身不主动生成装饰性特殊符号
-- 架构图统一使用 Mermaid 代码块
-- 新增特殊规则优先补配置，不先改主流程
-
-## 已知限制
-
-- Lua filter 目前还是骨架，尚未实现完整样式映射
-- Mermaid 当前已接真实 PNG 渲染，但尺寸、题注和版式规则还没有细化
-- Word COM 已接目录和域更新、图片居中、表格自适应，但还没有补页眉页脚、分页控制等细节规则
+因此日常使用和验收，优先使用仓库本地运行版。
